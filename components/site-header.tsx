@@ -20,7 +20,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white">
       <div className="relative mx-auto flex h-[72px] max-w-6xl items-center justify-between px-4 md:px-6">
         <Link href="/" className="flex items-center gap-2.5" onClick={() => setOpen(false)}>
-          <Mark />
+          <img src="/logo-mark.png" alt="" className="size-10 shrink-0 object-contain" />
           <span className="leading-tight">
             <span className="block font-heading text-[15px] font-extrabold tracking-tight text-slate-950">FISCALPROBR</span>
             <span className="block text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-400">Notas fiscais e RTC</span>
@@ -106,15 +106,3 @@ export function SiteHeader() {
   )
 }
 
-function Mark() {
-  return (
-    <svg viewBox="0 0 40 40" className="size-10 shrink-0" aria-hidden>
-      <circle cx="20" cy="20" r="18.25" fill="#fff" stroke="#e6eaf2" strokeWidth="1.5" />
-      <rect x="13" y="9.5" width="14" height="18" rx="2.2" fill="#2f6bff" />
-      <path d="M23.2 9.5h1.2a2 2 0 0 1 2 2V14l-3.2-4.5Z" fill="#7ee0a8" />
-      <rect x="16" y="15" width="8" height="1.6" rx="0.8" fill="#b7f3cf" />
-      <rect x="16" y="18.4" width="8" height="1.6" rx="0.8" fill="#fff" />
-      <rect x="16" y="21.8" width="5.2" height="1.6" rx="0.8" fill="#5ddeaf" />
-    </svg>
-  )
-}

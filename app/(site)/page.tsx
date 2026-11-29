@@ -53,14 +53,12 @@ export default function HomePage() {
         </ul>
       </div>
 
-      <div className="relative min-h-[320px] rounded-[28px] border-2 border-[#3b82f6] bg-white shadow-[0_24px_60px_-28px_rgba(47,107,255,0.55)] md:min-h-[380px]">
-        <span className="absolute right-5 top-5 rounded-full bg-[#f6c945] px-2.5 py-1 text-[11px] font-bold text-[#6b5420]">
-          LC 214/2025
-        </span>
-        <div className="absolute left-10 right-10 top-1/2 -translate-y-2 space-y-8">
-          <div className="h-1.5 w-[46%] rounded-full bg-[#f0b429]" />
-          <div className="h-1.5 w-[78%] rounded-full bg-[#f0b429]" />
-        </div>
+      <div className="flex items-center justify-center">
+        <img
+          src="/logo-fiscalprobr.png"
+          alt="FISCALPROBR"
+          className="h-auto w-full max-w-[420px]"
+        />
       </div>
     </section>
   )

@@ -7,6 +7,7 @@ import { Menu, X } from "lucide-react"
 import { cn } from "cn"
 
 const links = [
+  { href: "/", label: "Página inicial" },
   { href: "/servicos", label: "Serviços" },
   { href: "/precos", label: "Planos" },
   { href: "/quem-somos", label: "Quem somos" },

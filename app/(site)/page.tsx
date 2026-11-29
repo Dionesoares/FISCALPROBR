@@ -1,12 +1,5 @@
 import Link from "next/link"
-import { ArrowRight, FileStack, Landmark, RefreshCcw, ShieldCheck } from "lucide-react"
-
-const recursos = [
-  { icon: Landmark, label: "SEFAZ e emissor nacional" },
-  { icon: ShieldCheck, label: "Certificado A1 monitorado" },
-  { icon: RefreshCcw, label: "Cobrança recorrente Stripe" },
-  { icon: FileStack, label: "XML de entrada e saída" },
-]
+import { ArrowRight } from "lucide-react"
 
 export default function HomePage() {
   return (
@@ -26,9 +19,9 @@ export default function HomePage() {
           </span>
         </h1>
         <p className="mt-6 max-w-xl text-[15.5px] leading-relaxed text-slate-500">
-          Emissão de NF-e, NFC-e e NFS-e, captura de XML, cobrança recorrente e o novo IVA dual calculado dentro do sistema. Um painel para o escritório, outro para cada cliente, com o certificado digital e as regras da Receita Federal no mesmo lugar.
+          Emissão de NF-e descomplicada para sua empresa.
         </p>
-        <div className="mt-8 flex flex-wrap gap-3">
+        <div className="mt-8">
           <Link
             href="/login"
             className="inline-flex h-11 items-center gap-2 rounded-full bg-[#2f6bff] px-5 text-sm font-semibold text-white hover:bg-[#2458d6]"
@@ -36,29 +29,11 @@ export default function HomePage() {
             Entrar no painel
             <ArrowRight className="size-4" />
           </Link>
-          <Link
-            href="/rtc"
-            className="inline-flex h-11 items-center rounded-full border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-800 shadow-sm hover:bg-slate-50"
-          >
-            Como funciona a CBS e o IBS
-          </Link>
         </div>
-        <ul className="mt-10 grid max-w-lg grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
-          {recursos.map((item) => (
-            <li key={item.label} className="flex items-center gap-2.5 text-[13.5px] text-slate-600">
-              <item.icon className="size-4 shrink-0 text-slate-400" strokeWidth={1.75} />
-              {item.label}
-            </li>
-          ))}
-        </ul>
       </div>
 
       <div className="flex items-center justify-center">
-        <img
-          src="/logo-fiscalprobr.png"
-          alt="FISCALPROBR"
-          className="h-auto w-full max-w-[420px]"
-        />
+        <img src="/logo-fiscalprobr.png" alt="FISCALPROBR" className="h-auto w-full max-w-[420px]" />
       </div>
     </section>
   )

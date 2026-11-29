@@ -1,5 +1,5 @@
-import Link from "next/link"
 import { ArrowRight } from "lucide-react"
+import { EntrarButton } from "@/components/login-form"
 
 export default function HomePage() {
   return (
@@ -22,13 +22,10 @@ export default function HomePage() {
           Emissão de NF-e descomplicada para sua empresa.
         </p>
         <div className="mt-8">
-          <Link
-            href="/login"
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-[#2f6bff] px-5 text-sm font-semibold text-white hover:bg-[#2458d6]"
-          >
+          <EntrarButton className="inline-flex h-11 items-center gap-2 rounded-full bg-[#2f6bff] px-5 text-sm font-semibold text-white hover:bg-[#2458d6]">
             Entrar no painel
             <ArrowRight className="size-4" />
-          </Link>
+          </EntrarButton>
         </div>
       </div>
 

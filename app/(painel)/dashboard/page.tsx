@@ -2,19 +2,21 @@
 
 import Link from "next/link"
 import { useMemo, useState } from "react"
+import { Ban, Building2, Clock3, FileText, Plus, Wallet } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { controlClass, Field, Metric } from "@/components/bits"
-import { clienteVazio, criarNota, empresaEmFoco, resumoDashboard, salvarCliente } from "@/lib/domain"
-import { digits, money, parseMoney, todayISO } from "@/lib/format"
+import { controlClass } from "@/components/bits"
+import { NovaEmpresa } from "@/components/nova-empresa"
+import { criarNota, empresaEmFoco, resumoDashboard } from "@/lib/domain"
+import { money, parseMoney, todayISO } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import type { Cliente, Periodo, TipoNota } from "@/lib/types"
 
 const tipos: TipoNota[] = ["NFS-e", "NF-e", "NFC-e", "CT-e"]
 
 export default function DashboardPage() {
-  const { state } = useStore()
+  const { state, setState } = useStore()
   const [periodo, setPeriodo] = useState<Periodo>("mes")
   const [empresaOpen, setEmpresaOpen] = useState(false)
   const [loteOpen, setLoteOpen] = useState(false)
@@ -22,137 +24,105 @@ export default function DashboardPage() {
   const empresa = empresaEmFoco(state)
   const resumo = resumoDashboard(state, periodo)
   const nome = empresa?.razao_social || (userAdmin ? "todas as empresas" : "sua empresa")
+  const ativas = state.clientes.filter((item) => !item.arquivado)
+  const cards = [
+    { label: "NFS-e emitidas", value: String(resumo.quantidade), hint: "notas autorizadas", icon: FileText, tone: "bg-[#e8f1ff] text-[#2f6bff]" },
+    { label: "Valor total emitido", value: money(resumo.valor), hint: "soma das notas autorizadas", icon: Wallet, tone: "bg-emerald-50 text-emerald-600" },
+    { label: "NFS-e canceladas", value: String(resumo.canceladas), hint: "canceladas no período", icon: Ban, tone: "bg-red-50 text-red-500" },
+    { label: "Em processamento", value: String(resumo.processamento), hint: "aguardando retorno", icon: Clock3, tone: "bg-amber-50 text-amber-500" },
+  ]
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-heading text-[22px] font-bold tracking-tight">Acompanhe as notas emitidas por {nome}</h2>
-          <p className="text-[12px] text-muted-foreground">Emissão online nesta cópia. Os números respeitam a empresa em foco.</p>
+          <h1 className="font-heading text-[28px] font-bold tracking-tight text-slate-950">Início</h1>
+          <p className="text-[13.5px] text-slate-500">Acompanhe as notas emitidas por {nome}.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => setEmpresaOpen(true)}>Cadastrar empresa</Button>
-          <Button variant="outline" onClick={() => setLoteOpen(true)}>Gerar notas em grupo</Button>
-          <Button render={<Link href="/emitir-nfse" />}>Nova NFS-e</Button>
-        </div>
+        <select
+          value={periodo}
+          onChange={(event) => setPeriodo(event.target.value as Periodo)}
+          className="h-10 rounded-xl border border-[#d7e4f7] bg-white px-3 text-[13px] font-medium text-slate-800"
+          aria-label="Período"
+        >
+          <option value="mes">Este mês</option>
+          <option value="90">Últimos 90 dias</option>
+          <option value="ano">Este ano</option>
+          <option value="tudo">Todo o período</option>
+        </select>
       </div>
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            ["mes", "Este mês"],
-            ["90", "Últimos 90 dias"],
-            ["ano", "Este ano"],
-            ["tudo", "Todo o período"],
-          ] as const
-        ).map(([id, label]) => (
+      <div className="flex flex-wrap items-center gap-2">
+        {userAdmin && (
+          <label className="inline-flex h-11 items-center gap-2 rounded-full border border-[#d7e4f7] bg-white py-1 pl-1.5 pr-3 text-slate-800">
+            <span className="flex size-8 items-center justify-center rounded-full bg-[#e8f1ff] text-[#2f6bff]">
+              <Building2 className="size-4" />
+            </span>
+            <span className="leading-tight">
+              <select
+                value={state.empresaId}
+                onChange={(event) => setState((current) => ({ ...current, empresaId: event.target.value }))}
+                className="block max-w-[180px] bg-transparent text-[13px] font-semibold outline-none"
+                aria-label="Empresa"
+              >
+                <option value="">Todas as empresas</option>
+                {ativas.map((item) => (
+                  <option key={item.id} value={item.id}>{item.razao_social}</option>
+                ))}
+              </select>
+              <span className="block text-[10px] text-slate-400">
+                {empresa ? empresa.cidade : `${ativas.length} ${ativas.length === 1 ? "empresa" : "empresas"} na carteira`}
+              </span>
+            </span>
+          </label>
+        )}
+        {userAdmin && (
           <button
-            key={id}
             type="button"
-            onClick={() => setPeriodo(id)}
-            className={`rounded-full px-3 py-1 text-[12px] font-medium ${periodo === id ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}
+            onClick={() => setEmpresaOpen(true)}
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#d7e4f7] bg-white px-3 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
           >
-            {label}
+            <Building2 className="size-3.5" />
+            Cadastrar empresa
           </button>
-        ))}
+        )}
+        <Link
+          href="/emitir-nfse"
+          className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#2f6bff] px-3.5 text-[13px] font-semibold text-white hover:bg-[#2458d6]"
+        >
+          <Plus className="size-3.5" />
+          Nova NFS-e
+        </Link>
+        {userAdmin && (
+          <button
+            type="button"
+            onClick={() => setLoteOpen(true)}
+            className="inline-flex h-10 items-center rounded-full border border-[#d7e4f7] bg-white px-3.5 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
+          >
+            Gerar notas em grupo
+          </button>
+        )}
+        <span className="inline-flex h-10 items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 text-[13px] font-semibold text-emerald-600">
+          <span className="size-2 rounded-full bg-emerald-500" />
+          Emissão online
+        </span>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Metric label="NFS-e emitidas" value={String(resumo.quantidade)} hint="notas de saída autorizadas" />
-        <Metric label="Valor total emitido" value={money(resumo.valor)} hint="soma das notas autorizadas" tone="green" />
-        <Metric label="NFS-e canceladas" value={String(resumo.canceladas)} hint="canceladas no período" tone="red" />
-        <Metric label="Em processamento" value={String(resumo.processamento)} hint="aguardando transmissão" tone="amber" />
+        {cards.map((card) => (
+          <article key={card.label} className="flex items-center justify-between rounded-2xl border border-[#d7e4f7] bg-white px-4 py-4">
+            <div>
+              <p className="text-[13px] text-slate-500">{card.label}</p>
+              <p className="mt-1 font-heading text-[26px] font-bold tracking-tight text-slate-950">{card.value}</p>
+              <p className="text-[12px] text-slate-400">{card.hint}</p>
+            </div>
+            <span className={`flex size-10 items-center justify-center rounded-xl ${card.tone}`}>
+              <card.icon className="size-5" />
+            </span>
+          </article>
+        ))}
       </div>
-      <NovaEmpresa open={empresaOpen} onOpenChange={setEmpresaOpen} />
+      {userAdmin && <NovaEmpresa open={empresaOpen} onOpenChange={setEmpresaOpen} />}
       <Lote open={loteOpen} onOpenChange={setLoteOpen} empresa={empresa} />
     </div>
-  )
-}
-
-function NovaEmpresa({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { state, setState } = useStore()
-  const [form, setForm] = useState<Cliente>(() => clienteVazio())
-  const [buscando, setBuscando] = useState(false)
-
-  async function buscarCnpj() {
-    const cnpj = digits(form.cnpj)
-    if (cnpj.length !== 14) {
-      toast.error("Informe os 14 dígitos do CNPJ.")
-      return
-    }
-    setBuscando(true)
-    try {
-      const response = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpj}`)
-      if (!response.ok) throw new Error("falha")
-      const data = await response.json()
-      setForm((current) => ({
-        ...current,
-        cnpj,
-        razao_social: data.razao_social || current.razao_social,
-        nome_fantasia: data.nome_fantasia || current.nome_fantasia,
-        cidade: data.municipio || current.cidade,
-        uf: data.uf || current.uf,
-        cep: digits(data.cep || ""),
-        logradouro: data.logradouro || current.logradouro,
-        numero: data.numero || current.numero,
-        bairro: data.bairro || current.bairro,
-        telefone: digits(data.ddd_telefone_1 || ""),
-        email: data.email || current.email,
-      }))
-      toast.success("Dados da Receita preenchidos.")
-    } catch {
-      toast.error("Não foi possível consultar o CNPJ agora. Preencha manualmente.")
-    } finally {
-      setBuscando(false)
-    }
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Nova empresa</DialogTitle>
-        </DialogHeader>
-        <p className="text-[12px] text-muted-foreground">Cadastre a empresa que vai emitir as notas. O arquivo do certificado fica só como nome: esta cópia não guarda o .pfx.</p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="CNPJ" className="sm:col-span-2">
-            <div className="flex gap-2">
-              <input className={controlClass} value={form.cnpj} onChange={(event) => setForm({ ...form, cnpj: event.target.value })} />
-              <Button type="button" variant="outline" onClick={buscarCnpj} disabled={buscando}>Buscar</Button>
-            </div>
-          </Field>
-          <Field label="Razão social" className="sm:col-span-2"><input className={controlClass} value={form.razao_social} onChange={(event) => setForm({ ...form, razao_social: event.target.value })} /></Field>
-          <Field label="Nome fantasia"><input className={controlClass} value={form.nome_fantasia} onChange={(event) => setForm({ ...form, nome_fantasia: event.target.value })} /></Field>
-          <Field label="Inscrição municipal"><input className={controlClass} value={form.im} onChange={(event) => setForm({ ...form, im: event.target.value })} /></Field>
-          <Field label="Cidade"><input className={controlClass} value={form.cidade} onChange={(event) => setForm({ ...form, cidade: event.target.value })} /></Field>
-          <Field label="UF"><input className={controlClass} value={form.uf} onChange={(event) => setForm({ ...form, uf: event.target.value })} /></Field>
-          <Field label="E-mail de acesso" className="sm:col-span-2"><input className={controlClass} value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></Field>
-          <Field label="Regime">
-            <select className={controlClass} value={form.regime} onChange={(event) => setForm({ ...form, regime: event.target.value as Cliente["regime"] })}>
-              <option value="simples">Simples Nacional</option>
-              <option value="presumido">Lucro Presumido</option>
-              <option value="real">Lucro Real</option>
-            </select>
-          </Field>
-          <Field label="Certificado válido até"><input className={controlClass} type="date" value={form.certificado_validade} onChange={(event) => setForm({ ...form, certificado_validade: event.target.value })} /></Field>
-        </div>
-        <DialogFooter>
-          <Button
-            onClick={() => {
-              const result = salvarCliente(state, { ...form, cnpj: digits(form.cnpj) }, true)
-              if (result.error) {
-                toast.error(result.error)
-                return
-              }
-              setState(() => result.state)
-              toast.success(result.aviso || "Empresa cadastrada.")
-              onOpenChange(false)
-              setForm(clienteVazio())
-            }}
-          >
-            Salvar empresa
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   )
 }
 

@@ -2,108 +2,88 @@
 
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { useTheme } from "next-themes"
 import { useEffect, useState } from "react"
 import {
   Building2,
-  Calculator,
   ChevronDown,
   CreditCard,
   FileCheck2,
   FileText,
   House,
+  LayoutGrid,
   ListChecks,
   LogOut,
+  Maximize2,
   Menu,
-  Moon,
-  Package,
+  Plus,
+  RefreshCw,
   RotateCcw,
   Settings,
-  Sun,
   Users,
 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { NovaEmpresa } from "@/components/nova-empresa"
 import { currentUser, empresaEmFoco } from "@/lib/domain"
-import { formatCnpj } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import { cn } from "cn"
 
 type Item = { href: string; label: string; icon: typeof House }
 type Group = { id: string; label: string; icon: typeof House; items: Item[] }
 
-const inicio: Group = {
-  id: "inicio",
-  label: "Início",
-  icon: House,
-  items: [{ href: "/dashboard", label: "Dashboard", icon: House }],
-}
-const nfseAdmin: Group = {
-  id: "nfse",
-  label: "NFS-e",
-  icon: FileText,
-  items: [
-    { href: "/emitir-nfse", label: "Emitir NFS-e", icon: FileText },
-    { href: "/notas-emitidas", label: "Notas emitidas", icon: FileCheck2 },
-  ],
-}
-const nfseCliente: Group = nfseAdmin
+const adminMenu: Group[] = [
+  { id: "inicio", label: "Início", icon: House, items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutGrid }] },
+  {
+    id: "nfse",
+    label: "NFS-e",
+    icon: FileText,
+    items: [
+      { href: "/emitir-nfse", label: "Emitir NFS-e", icon: FileText },
+      { href: "/notas-emitidas", label: "Notas emitidas", icon: FileCheck2 },
+    ],
+  },
+  {
+    id: "rotinas",
+    label: "Rotinas",
+    icon: ListChecks,
+    items: [{ href: "/planos", label: "Planos e cobranças", icon: CreditCard }],
+  },
+  {
+    id: "empresas",
+    label: "Empresas",
+    icon: Building2,
+    items: [
+      { href: "/clientes", label: "Clientes", icon: Users },
+      { href: "/configuracoes", label: "Configurações", icon: Settings },
+    ],
+  },
+]
 
-function menu(role: "admin" | "cliente"): Group[] {
-  if (role === "admin") {
-    return [
-      inicio,
-      nfseAdmin,
-      {
-        id: "rotinas",
-        label: "Rotinas",
-        icon: ListChecks,
-        items: [
-          { href: "/vendas", label: "Vendas", icon: FileText },
-          { href: "/produtos", label: "Produtos", icon: Package },
-          { href: "/planos", label: "Planos e cobranças", icon: CreditCard },
-          { href: "/rtc", label: "Calculadora RTC", icon: Calculator },
-          { href: "/creditos-tributarios", label: "Central de créditos", icon: FileCheck2 },
-        ],
-      },
-      {
-        id: "empresas",
-        label: "Empresas",
-        icon: Building2,
-        items: [
-          { href: "/clientes", label: "Clientes", icon: Users },
-          { href: "/configuracoes", label: "Configurações", icon: Settings },
-        ],
-      },
-    ]
-  }
-  return [
-    inicio,
-    nfseCliente,
-    {
-      id: "rotinas",
-      label: "Rotinas",
-      icon: ListChecks,
-      items: [
-        { href: "/vendas", label: "Vendas", icon: FileText },
-        { href: "/rtc", label: "Calculadora RTC", icon: Calculator },
-      ],
-    },
-    {
-      id: "empresas",
-      label: "Empresas",
-      icon: Building2,
-      items: [
-        { href: "/clientes", label: "Minha empresa", icon: Building2 },
-        { href: "/configuracoes", label: "Configurações", icon: Settings },
-      ],
-    },
-  ]
-}
+const clienteMenu: Group[] = [
+  { id: "inicio", label: "Início", icon: House, items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutGrid }] },
+  {
+    id: "nfse",
+    label: "NFS-e",
+    icon: FileText,
+    items: [
+      { href: "/emitir-nfse", label: "Emitir NFS-e", icon: FileText },
+      { href: "/notas-emitidas", label: "Notas emitidas", icon: FileCheck2 },
+    ],
+  },
+  {
+    id: "empresas",
+    label: "Empresas",
+    icon: Building2,
+    items: [
+      { href: "/clientes", label: "Minha empresa", icon: Building2 },
+      { href: "/configuracoes", label: "Configurações", icon: Settings },
+    ],
+  },
+]
 
 const titles: Record<string, [string, string]> = {
-  "/dashboard": ["Início", "Acompanhe as notas emitidas e recebidas"],
+  "/dashboard": ["Início", "Acompanhe as notas emitidas por todas as empresas."],
   "/emitir-nfse": ["Emitir NFS-e", "Nota fiscal de serviço pelo emissor nacional"],
   "/notas-emitidas": ["Notas emitidas", "Transmissão, cancelamento, PDF e XML das NFS-e"],
   "/vendas": ["Vendas", "Vendas registradas no mês"],
@@ -122,6 +102,11 @@ function titleFor(path: string) {
   return found?.[1] || ["Painel", ""]
 }
 
+function initials(nome: string) {
+  const parts = nome.trim().split(/\s+/).filter(Boolean)
+  return ((parts[0]?.[0] || "") + (parts.length > 1 ? parts[1][0] : "")).toUpperCase() || "FP"
+}
+
 function Nav({
   role,
   pathname,
@@ -131,38 +116,34 @@ function Nav({
   pathname: string
   onNavigate?: () => void
 }) {
-  const groups = menu(role)
-  const openByDefault = groups.filter((group) => group.items.some((item) => pathname.startsWith(item.href))).map((group) => group.id)
-  const [open, setOpen] = useState<string[]>(openByDefault)
+  const groups = role === "admin" ? adminMenu : clienteMenu
+  const [open, setOpen] = useState<string[]>(groups.map((group) => group.id))
   return (
-    <div className="flex h-full w-[248px] flex-col bg-card">
-      <div className="flex items-center gap-2.5 px-4 pb-4 pt-5">
-        <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-[11px] font-extrabold text-primary-foreground">
-          FP
-        </span>
+    <div className="flex h-full w-[240px] flex-col bg-white">
+      <div className="flex items-center gap-2.5 px-4 pb-3 pt-4">
+        <img src="/logo-mark.png" alt="" className="size-9 shrink-0 object-contain" />
         <div className="leading-tight">
-          <div className="font-heading text-[14.5px] font-extrabold tracking-tight">FISCALPROBR</div>
-          <div className="text-[8.5px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Emissor de NFS-e</div>
+          <div className="font-heading text-[14px] font-extrabold tracking-tight text-slate-950">FISCALPROBR</div>
+          <div className="text-[8px] font-semibold uppercase tracking-[0.16em] text-slate-400">Emissor de NFS-e</div>
         </div>
       </div>
       <nav className="flex-1 overflow-y-auto px-2.5 pb-4">
         {groups.map((group) => {
           const Icon = group.icon
           const expanded = open.includes(group.id)
-          const active = group.items.some((item) => pathname.startsWith(item.href))
           return (
-            <div key={group.id} className="mb-1">
+            <div key={group.id} className="mb-0.5">
               <button
                 type="button"
                 onClick={() => setOpen((current) => (current.includes(group.id) ? current.filter((id) => id !== group.id) : [...current, group.id]))}
-                className={cn("flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-semibold", active ? "text-primary" : "text-foreground/75 hover:bg-muted")}
+                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
               >
-                <Icon className="size-4" />
+                <Icon className="size-4 text-slate-500" />
                 <span className="flex-1 text-left">{group.label}</span>
-                <ChevronDown className={cn("size-3.5 text-muted-foreground transition", expanded && "rotate-180")} />
+                <ChevronDown className={cn("size-3.5 text-slate-400 transition", expanded && "rotate-180")} />
               </button>
               {expanded && (
-                <div className="mt-0.5 space-y-0.5 pl-3">
+                <div className="space-y-0.5 pb-1 pl-3">
                   {group.items.map((item) => {
                     const ItemIcon = item.icon
                     const on = pathname === item.href || pathname.startsWith(`${item.href}/`)
@@ -172,8 +153,8 @@ function Nav({
                         href={item.href}
                         onClick={onNavigate}
                         className={cn(
-                          "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px]",
-                          on ? "bg-primary/10 font-semibold text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                          "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px]",
+                          on ? "bg-[#e8f1ff] font-semibold text-[#2f6bff]" : "text-slate-500 hover:bg-slate-50 hover:text-slate-800",
                         )}
                       >
                         <ItemIcon className="size-3.5" />
@@ -195,100 +176,192 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const { ready, state, setState, reset } = useStore()
   const router = useRouter()
   const pathname = usePathname()
-  const { theme, setTheme } = useTheme()
   const [mobile, setMobile] = useState(false)
+  const [empresasOpen, setEmpresasOpen] = useState(false)
+  const [contaOpen, setContaOpen] = useState(false)
+  const [novaEmpresa, setNovaEmpresa] = useState(false)
   const user = currentUser(state)
   const empresa = empresaEmFoco(state)
   const [title, subtitle] = titleFor(pathname)
+  const ativas = state.clientes.filter((item) => !item.arquivado)
+  const carteira = `${ativas.length} ${ativas.length === 1 ? "empresa" : "empresas"} na carteira`
 
   useEffect(() => {
     if (ready && !user) router.replace("/login")
   }, [ready, user, router])
 
   if (!ready || !user) {
-    return <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">Abrindo o painel...</div>
+    return <div className="grid min-h-screen place-items-center bg-[#f4f6fb] text-sm text-slate-500">Abrindo o painel...</div>
   }
 
   const role = user.role === "admin" ? "admin" : "cliente"
 
+  function sair() {
+    setState((current) => ({ ...current, sessionEmail: null }))
+    router.push("/login")
+  }
+
   return (
-    <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden border-r border-border lg:block">
+    <div className="min-h-screen bg-[#f4f6fb] text-slate-900">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden border-r-2 border-[#3b82f6] bg-white lg:block">
         <Nav role={role} pathname={pathname} />
-        <div className="absolute bottom-0 w-[248px] border-t border-border bg-card p-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              setState((current) => ({ ...current, sessionEmail: null }))
-              router.push("/login")
-            }}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-muted-foreground hover:bg-muted"
-          >
-            <LogOut className="size-4" /> Sair
-          </button>
-        </div>
       </aside>
       <Sheet open={mobile} onOpenChange={setMobile}>
-        <SheetContent side="left" className="w-[260px] p-0">
+        <SheetContent side="left" className="w-[260px] bg-white p-0">
           <SheetHeader className="sr-only">
             <SheetTitle>Menu</SheetTitle>
           </SheetHeader>
           <Nav role={role} pathname={pathname} onNavigate={() => setMobile(false)} />
         </SheetContent>
       </Sheet>
-      <div className="lg:pl-[248px]">
-        <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b border-border bg-background/90 px-4 py-3 backdrop-blur">
-          <Button variant="outline" size="icon" className="lg:hidden" onClick={() => setMobile(true)} aria-label="Abrir menu">
-            <Menu />
-          </Button>
-          <div className="min-w-0 flex-1">
-            <h1 className="font-heading text-[15px] font-bold">{title}</h1>
-            <p className="truncate text-[11px] text-muted-foreground">{subtitle}</p>
+      <div className="lg:pl-[240px]">
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="icon" className="lg:hidden" onClick={() => setMobile(true)} aria-label="Abrir menu">
+              <Menu />
+            </Button>
+            {role === "admin" ? (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setEmpresasOpen((value) => !value)}
+                  className="flex h-11 items-center gap-2 rounded-full border border-slate-200 bg-white px-2 pr-3 text-left"
+                >
+                  <span className="flex size-8 items-center justify-center rounded-full bg-[#e8f1ff] text-[#2f6bff]">
+                    <Building2 className="size-4" />
+                  </span>
+                  <span className="leading-tight">
+                    <span className="block text-[13px] font-semibold text-slate-900">{empresa?.razao_social || "Todas as empresas"}</span>
+                    <span className="block text-[10px] text-slate-400">{empresa ? empresa.cidade : carteira}</span>
+                  </span>
+                  <ChevronDown className="size-3.5 text-slate-400" />
+                </button>
+                {empresasOpen && (
+                  <div className="absolute left-0 z-30 mt-1 w-64 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
+                    <button
+                      type="button"
+                      className="block w-full rounded-lg px-3 py-2 text-left text-[13px] hover:bg-slate-50"
+                      onClick={() => {
+                        setState((current) => ({ ...current, empresaId: "" }))
+                        setEmpresasOpen(false)
+                      }}
+                    >
+                      Todas as empresas
+                    </button>
+                    {ativas.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className="block w-full rounded-lg px-3 py-2 text-left text-[13px] hover:bg-slate-50"
+                        onClick={() => {
+                          setState((current) => ({ ...current, empresaId: item.id }))
+                          setEmpresasOpen(false)
+                        }}
+                      >
+                        {item.razao_social}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="flex h-11 items-center gap-2 rounded-full border border-slate-200 bg-white px-2 pr-3">
+                <span className="flex size-8 items-center justify-center rounded-full bg-[#e8f1ff] text-[#2f6bff]">
+                  <Building2 className="size-4" />
+                </span>
+                <span className="leading-tight">
+                  <span className="block text-[13px] font-semibold">{empresa?.razao_social || "Empresa não vinculada"}</span>
+                  <span className="block text-[10px] text-slate-400">{empresa?.cidade || "fale com o escritório"}</span>
+                </span>
+              </div>
+            )}
           </div>
-          {role === "admin" ? (
-            <label className="min-w-[220px] text-[11px] font-semibold text-muted-foreground">
-              Empresa em foco
-              <select
-                value={state.empresaId}
-                onChange={(event) => setState((current) => ({ ...current, empresaId: event.target.value }))}
-                className="mt-1 h-9 w-full rounded-lg border border-border bg-card px-2 text-[12.5px] font-medium text-foreground"
+          <div className="flex flex-wrap items-center gap-2">
+            {role === "admin" && (
+              <button
+                type="button"
+                onClick={() => setNovaEmpresa(true)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
               >
-                <option value="">Todas as empresas ({state.clientes.filter((item) => !item.arquivado).length})</option>
-                {state.clientes
-                  .filter((item) => !item.arquivado)
-                  .map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.razao_social}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          ) : (
-            <div className="rounded-xl border border-border bg-card px-3 py-1.5 text-[12px]">
-              <div className="font-semibold">{empresa?.razao_social || "Empresa não vinculada"}</div>
-              <div className="text-[10.5px] text-muted-foreground">{empresa ? formatCnpj(empresa.cnpj) : "fale com o seu escritório"}</div>
+                <Building2 className="size-3.5" />
+                Cadastrar empresa
+              </button>
+            )}
+            <Link
+              href="/emitir-nfse"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#2f6bff] px-3 text-[13px] font-semibold text-white hover:bg-[#2458d6]"
+            >
+              <Plus className="size-3.5" />
+              Nova NFS-e
+            </Link>
+            <span className="inline-flex h-9 items-center gap-2 px-1 text-[13px] font-medium text-slate-700">
+              <span className="size-2 rounded-full bg-emerald-500" />
+              Emissão online
+            </span>
+            <button
+              type="button"
+              aria-label="Atualizar"
+              onClick={() => toast.success("Painel atualizado.")}
+              className="inline-flex size-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+            >
+              <RefreshCw className="size-4" />
+            </button>
+            <button
+              type="button"
+              aria-label="Tela cheia"
+              onClick={() => {
+                if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => undefined)
+                else document.exitFullscreen().catch(() => undefined)
+              }}
+              className="hidden size-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 sm:inline-flex"
+            >
+              <Maximize2 className="size-4" />
+            </button>
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="Conta"
+                onClick={() => setContaOpen((value) => !value)}
+                className="inline-flex size-9 items-center justify-center rounded-full bg-[#2f6bff] text-[12px] font-bold text-white"
+              >
+                {initials(user.nome)}
+              </button>
+              {contaOpen && (
+                <div className="absolute right-0 z-30 mt-1 w-52 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
+                  <div className="px-3 py-2">
+                    <div className="text-[13px] font-semibold">{user.nome}</div>
+                    <div className="text-[11px] text-slate-400">{user.role === "admin" ? "Administrador contador" : "Cliente"}</div>
+                  </div>
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] hover:bg-slate-50"
+                    onClick={() => {
+                      reset()
+                      toast.success("Demonstração restaurada.")
+                      router.push("/login")
+                    }}
+                  >
+                    <RotateCcw className="size-3.5" /> Restaurar demonstração
+                  </button>
+                  <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] hover:bg-slate-50" onClick={sair}>
+                    <LogOut className="size-3.5" /> Sair
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+        <main className="p-4 md:p-6">
+          {pathname !== "/dashboard" && (
+            <div className="mb-4">
+              <h1 className="font-heading text-2xl font-bold tracking-tight">{title}</h1>
+              <p className="text-[13px] text-slate-500">{subtitle}</p>
             </div>
           )}
-          <Button variant="outline" size="icon" aria-label="Alternar tema" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-            {theme === "dark" ? <Sun /> : <Moon />}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              reset()
-              toast.success("Demonstração restaurada.")
-              router.push("/login")
-            }}
-          >
-            <RotateCcw /> Restaurar
-          </Button>
-        </header>
-        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-[12px] text-amber-950 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
-          Cópia local do FISCALPROBR. A transmissão simula a autorização e não envia a DPS ao ambiente nacional, ao SERPRO nem à Alterdata.
-        </div>
-        <main className="mx-auto max-w-6xl p-4 md:p-6">{children}</main>
+          {children}
+        </main>
       </div>
+      {role === "admin" && <NovaEmpresa open={novaEmpresa} onOpenChange={setNovaEmpresa} />}
     </div>
   )
 }

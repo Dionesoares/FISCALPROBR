@@ -14,7 +14,7 @@ const jakarta = Plus_Jakarta_Sans({
 })
 
 export const metadata: Metadata = {
-  title: "FISCALPROBR · Notas fiscais e ERP",
+  title: "FISCALPROBR · Notas fiscais e RTC",
   description: "Emissão de NFS-e, captura de XML e gestão fiscal para pequenas e médias empresas de comércio, serviços e indústria.",
 }
 

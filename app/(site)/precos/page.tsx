@@ -1,80 +1,89 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Check } from "lucide-react"
-import { money } from "@/lib/format"
+import { Check, CreditCard } from "lucide-react"
 
 export const metadata: Metadata = {
   title: "Planos · FISCALPROBR",
-  description: "Planos de emissão, captura de XML e painel completo do escritório.",
+  description: "Mensalidade por empresa, sem taxa de adesão. Pagamento pelo link seguro da Stripe, por cartão ou Pix.",
 }
 
 const planos = [
   {
-    nome: "Captura de notas",
-    preco: 29.9,
-    texto: "Para a empresa que precisa reunir o XML do mês e acompanhar o certificado.",
-    recursos: ["XML de entrada e saída", "Certificado A1", "1 empresa"],
+    nome: "Completo",
+    texto: "Emissão + captura de XML",
+    preco: "R$ 59,90",
+    periodo: "/mês",
+    recursos: [
+      "Tudo do Essencial",
+      "Captura automática de NF-e, NFC-e, CT-e e NFS-e",
+      "XML e PDF em lote",
+      "Integração com contabilidade",
+    ],
     destaque: false,
   },
   {
-    nome: "Emissor de NFS-e",
-    preco: 39.9,
-    texto: "Para quem emite nota de serviço e guarda o PDF e o XML no painel da empresa.",
-    recursos: ["Emissão de NFS-e", "PDF e XML", "1 empresa"],
-    destaque: false,
-  },
-  {
-    nome: "Escritório completo",
-    preco: 79.9,
-    texto: "Para o escritório que cuida da carteira, da cobrança e das notas de cada cliente.",
-    recursos: ["NFS-e e captura de XML", "Carteira de empresas", "Planos e cobranças", "Certificado monitorado"],
+    nome: "Semestral",
+    texto: "Emissão de NFS-e para uma empresa",
+    preco: "R$ 305,00",
+    periodo: "/semestre",
+    recursos: ["Emissão de NFS-e ilimitada", "Certificado A1 monitorado", "Relatório mensal, tudo do plano mensal."],
     destaque: true,
+  },
+  {
+    nome: "Anual Completo",
+    texto: "Plano Completo acesso a todo o sistema e contato direto ao suporte",
+    preco: "R$ 439,90",
+    periodo: "/ano",
+    recursos: ["Plano Completo acesso a todo o sistema.", "Suporte prioritário"],
+    destaque: false,
   },
 ]
 
 export default function PrecosPage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-14 md:px-6 md:py-20">
-      <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#2f6bff]">Planos</p>
-      <h1 className="mt-3 max-w-2xl font-heading text-4xl font-extrabold tracking-tight text-[#121826] md:text-5xl">
-        Um plano para a empresa. Outro para o escritório.
+    <div className="mx-auto max-w-6xl px-4 py-14 md:px-6 md:py-16">
+      <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#2f6bff]">Planos</p>
+      <h1 className="mt-3 max-w-xl font-heading text-4xl font-extrabold leading-[1.1] tracking-tight text-[#121826] md:text-[2.7rem]">
+        Mensalidade por empresa, sem taxa de adesão
       </h1>
-      <p className="mt-4 max-w-2xl text-[15.5px] leading-relaxed text-slate-500">
-        Os valores abaixo são os planos da demonstração. A cobrança é registrada no painel, sem débito real no cartão.
+      <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-slate-500">
+        Cada plano inclui o painel do cliente, a emissão de notas e a calculadora da reforma. O pagamento é feito pelo link seguro da Stripe, por cartão ou Pix.
       </p>
-      <div className="mt-10 grid gap-4 lg:grid-cols-3">
+      <div className="mt-10 grid items-stretch gap-5 lg:grid-cols-3">
         {planos.map((plano) => (
           <article
             key={plano.nome}
             className={
               plano.destaque
-                ? "rounded-2xl border-2 border-[#2f6bff] bg-white p-6 shadow-[0_18px_40px_-24px_rgba(47,107,255,0.6)]"
-                : "rounded-2xl border border-slate-200 bg-white p-6"
+                ? "relative flex flex-col rounded-2xl border-2 border-[#2f6bff] bg-white p-6 shadow-[0_16px_40px_-18px_rgba(47,107,255,0.45)]"
+                : "relative flex flex-col rounded-2xl border border-[#d5e2f4] bg-white p-6 shadow-[0_10px_30px_-22px_rgba(15,23,42,0.35)]"
             }
           >
-            <h2 className="font-heading text-lg font-bold">{plano.nome}</h2>
-            <p className="mt-2 min-h-12 text-[13.5px] leading-relaxed text-slate-500">{plano.texto}</p>
-            <p className="mt-5 font-heading text-4xl font-extrabold tracking-tight">
-              {money(plano.preco)}
-              <span className="ml-1 text-sm font-semibold text-slate-400">/mês</span>
+            {plano.destaque && (
+              <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-[#2f6bff] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-white">
+                Mais escolhido
+              </span>
+            )}
+            <h2 className="font-heading text-[17px] font-bold text-[#121826]">{plano.nome}</h2>
+            <p className="mt-1 min-h-10 text-[13px] leading-snug text-slate-500">{plano.texto}</p>
+            <p className="mt-5 font-heading text-[2.15rem] font-extrabold tracking-tight text-[#121826]">
+              {plano.preco}
+              <span className="ml-1 text-sm font-medium text-slate-400">{plano.periodo}</span>
             </p>
-            <ul className="mt-5 space-y-2">
+            <ul className="mt-5 flex-1 space-y-2.5">
               {plano.recursos.map((recurso) => (
-                <li key={recurso} className="flex items-center gap-2 text-[13.5px] text-slate-600">
-                  <Check className="size-4 text-[#2f6bff]" />
+                <li key={recurso} className="flex items-start gap-2 text-[13.5px] leading-snug text-slate-600">
+                  <Check className="mt-0.5 size-4 shrink-0 text-[#2f6bff]" strokeWidth={2.5} />
                   {recurso}
                 </li>
               ))}
             </ul>
             <Link
               href="/register"
-              className={
-                plano.destaque
-                  ? "mt-6 inline-flex h-11 w-full items-center justify-center rounded-full bg-[#2f6bff] text-sm font-semibold text-white hover:bg-[#2458d6]"
-                  : "mt-6 inline-flex h-11 w-full items-center justify-center rounded-full border border-slate-200 text-sm font-semibold text-slate-800 hover:bg-slate-50"
-              }
+              className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#2f6bff] text-sm font-semibold text-white hover:bg-[#2458d6]"
             >
-              Criar conta
+              <CreditCard className="size-4" />
+              Assinar
             </Link>
           </article>
         ))}

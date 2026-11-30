@@ -31,11 +31,11 @@ export default function PlanosPage() {
         <Button variant="outline" onClick={() => setPlano({ id: uid("plano"), nome: "", descricao: "", preco: 0, ciclo: "mensal", recursos: [], stripe_link: "", ativo: true })}>Novo plano</Button>
         <Button onClick={() => setCobranca(true)}>Nova cobrança</Button>
       </div>
-      <section className="rounded-xl border border-border bg-card p-4">
+      <section className="rounded-xl border border-card-line bg-card p-4">
         <h2 className="font-heading text-sm font-bold">Planos de cobrança</h2>
         <div className="mt-3 grid gap-3 md:grid-cols-2">
           {state.planos.map((item) => (
-            <article key={item.id} className="rounded-lg border border-border p-3">
+            <article key={item.id} className="rounded-lg border border-card-line p-3">
               <div className="flex items-start justify-between">
                 <div>
                   <h3 className="font-semibold">{item.nome}</h3>
@@ -49,7 +49,7 @@ export default function PlanosPage() {
           ))}
         </div>
       </section>
-      <section className="overflow-hidden rounded-xl border border-border bg-card">
+      <section className="overflow-hidden rounded-xl border border-card-line bg-card">
         <h2 className="border-b border-border px-4 py-3 font-heading text-sm font-bold">Cobranças</h2>
         {state.cobrancas.length === 0 ? <EmptyState title="Nenhuma cobrança gerada" text="Use Nova cobrança para registrar um vencimento." /> : (
           <table className="w-full text-left text-[13px]">

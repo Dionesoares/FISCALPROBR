@@ -47,7 +47,7 @@ export function Metric({
     amber: "bg-amber-50 text-amber-800",
   }
   return (
-    <article className="rounded-xl border border-border bg-card p-4">
+    <article className="rounded-xl border border-card-line bg-card p-4">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
       <p className={cn("mt-2 inline-flex rounded-md px-2 py-1 text-[20px] font-bold", tones[tone])}>{value}</p>
       <p className="mt-2 text-[12px] text-muted-foreground">{hint}</p>

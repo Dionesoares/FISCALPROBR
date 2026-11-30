@@ -378,7 +378,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </button>
           {ajuda && (
             <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/30 p-4" onClick={() => setAjuda(false)}>
-              <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl" onClick={(event) => event.stopPropagation()}>
+              <div className="w-full max-w-sm rounded-2xl border border-card-line bg-white p-5 shadow-xl" onClick={(event) => event.stopPropagation()}>
                 <h2 className="font-heading text-lg font-bold">Ajuda</h2>
                 <p className="mt-2 text-[13.5px] leading-relaxed text-slate-500">
                   Neste painel você acompanha as NFS-e da sua empresa, emite uma nota nova e consulta o certificado em Minha empresa.

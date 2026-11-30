@@ -41,7 +41,7 @@ export default function VendasPage() {
         <Metric label="Serviços" value={money(servicos.reduce((sum, nota) => sum + nota.valor, 0))} hint="receita de serviços" />
         <Metric label="Mercadorias" value={money(mercadorias.reduce((sum, nota) => sum + nota.valor, 0))} hint={`${mercadorias.length} NF-e / NFC-e / CT-e`} />
       </div>
-      <section className="overflow-hidden rounded-xl border border-border bg-card">
+      <section className="overflow-hidden rounded-xl border border-card-line bg-card">
         <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
           {tipos.map((item) => (
             <button key={item} type="button" onClick={() => setTipo(item)} className={`rounded-md px-2.5 py-1.5 text-[12px] ${tipo === item ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>

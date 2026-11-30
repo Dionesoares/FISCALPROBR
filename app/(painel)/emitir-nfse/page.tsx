@@ -166,7 +166,7 @@ export default function EmitirPage() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
-      <section className="rounded-xl border border-border bg-card p-4">
+      <section className="rounded-xl border border-card-line bg-card p-4">
         <div className="mb-4 flex gap-2 text-[12px]">
           {["Emitente", "Tomador", "Serviço", "Revisão"].map((label, index) => (
             <button key={label} type="button" onClick={() => setStep(index)} className={`rounded-full px-3 py-1 ${step === index ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
@@ -217,7 +217,7 @@ export default function EmitirPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Serviço prestado" className="sm:col-span-2">
               <input className={controlClass} placeholder="Digite para buscar" value={busca || form.servico} onChange={(event) => { setBusca(event.target.value); set("servico", event.target.value) }} />
-              <div className="mt-1 max-h-36 overflow-auto rounded-lg border border-border">
+              <div className="mt-1 max-h-36 overflow-auto rounded-lg border border-card-line">
                 {servicos.map((servico) => (
                   <button
                     key={servico.codigo}
@@ -285,7 +285,7 @@ export default function EmitirPage() {
           )}
         </div>
       </section>
-      <aside className="rounded-xl border border-border bg-card">
+      <aside className="rounded-xl border border-card-line bg-card">
         <div className="border-b border-border px-4 py-3">
           <h2 className="font-heading text-sm font-bold">Notas emitidas</h2>
           <p className="text-[11px] text-muted-foreground">NFS-e desta empresa</p>

@@ -117,7 +117,7 @@ export default function DashboardPage() {
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (
-          <article key={card.label} className="flex items-center justify-between rounded-2xl border border-[#d7e4f7] bg-white px-4 py-4">
+          <article key={card.label} className="flex items-center justify-between rounded-2xl border border-card-line bg-white px-4 py-4">
             <div>
               <p className="text-[13px] text-slate-500">{card.label}</p>
               <p className="mt-1 font-heading text-[26px] font-bold tracking-tight text-slate-950">{card.value}</p>

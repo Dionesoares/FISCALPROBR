@@ -15,7 +15,7 @@ export default function ComoChegamPage() {
   if (!empresa) return <p className="text-sm">Selecione uma empresa.</p>
   const email = `notas.${digits(empresa.cnpj).slice(0, 8)}@fiscalprobr.demo`
   return (
-    <section className="max-w-2xl space-y-4 text-[13px] leading-relaxed">
+    <section className="max-w-2xl space-y-4 rounded-xl border border-card-line bg-card p-4 text-[13px] leading-relaxed">
       <h2 className="font-heading text-lg font-bold">Como chegam as notas</h2>
       <p>Entrada, CT-e e NFS-e de terceiros chegam pelo certificado de cada cliente. Para as de saída, há três caminhos:</p>
       <ol className="list-decimal space-y-3 pl-5">

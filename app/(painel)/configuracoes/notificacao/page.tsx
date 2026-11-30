@@ -13,7 +13,7 @@ export default function NotificacaoPage() {
   const [form, setForm] = useState(empresa ? avisoDe(state, empresa.id) : null)
   if (!empresa || !form) return <p className="text-sm">Nenhuma empresa vinculada ao seu usuário.</p>
   return (
-    <section className="max-w-xl space-y-3 rounded-xl border border-border bg-card p-4">
+    <section className="max-w-xl space-y-3 rounded-xl border border-card-line bg-card p-4">
       <h2 className="font-heading font-bold">Como você quer ser avisado a cada nota nova</h2>
       {(["push", "email", "whatsapp"] as const).map((canal) => (
         <label key={canal} className="flex items-center gap-2 text-[13px] capitalize">

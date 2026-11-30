@@ -14,7 +14,7 @@ export default function EmailPage() {
   const [form, setForm] = useState(atual)
   if (!empresa || !form) return <p className="text-sm text-muted-foreground">Nenhuma empresa vinculada ao seu usuário.</p>
   return (
-    <section className="max-w-xl space-y-4 rounded-xl border border-border bg-card p-4">
+    <section className="max-w-xl space-y-4 rounded-xl border border-card-line bg-card p-4">
       <h2 className="font-heading font-bold">WhatsApp da empresa</h2>
       <p className="text-[12px] text-muted-foreground">Nesta cópia a conexão é simulada. Nenhuma mensagem sai do navegador.</p>
       <Field label="Número com DDD"><input className={controlClass} value={form.whatsapp} onChange={(event) => setForm({ ...form, whatsapp: event.target.value })} /></Field>

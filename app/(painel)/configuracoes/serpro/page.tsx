@@ -25,7 +25,7 @@ export default function SerproPage() {
     }))
   }
   return (
-    <section className="max-w-2xl space-y-3 rounded-xl border border-border bg-card p-4">
+    <section className="max-w-2xl space-y-3 rounded-xl border border-card-line bg-card p-4">
       <h2 className="font-heading font-bold">Integra Contador · SERPRO</h2>
       <p className="text-[12px] leading-relaxed text-muted-foreground">As credenciais ficam só neste navegador. O teste não chama a Receita Federal. No sistema original, a distribuição nacional de NF-e exige o certificado A1 em conexão TLS mútua, que não roda no ambiente publicado: os XMLs entram pela captura.</p>
       <div className="grid gap-3 sm:grid-cols-2">

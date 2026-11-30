@@ -38,7 +38,7 @@ export default function CreditosPage() {
         <Button variant="outline" onClick={() => setDeclaracao(novaDeclaracao(email || ""))}>Registrar declaração</Button>
         <Button onClick={() => setPedido(novoPedido(email || ""))}>Novo pedido</Button>
       </div>
-      <section className="overflow-hidden rounded-xl border border-border bg-card">
+      <section className="overflow-hidden rounded-xl border border-card-line bg-card">
         <h3 className="border-b border-border px-4 py-3 font-heading text-sm font-bold">Oportunidades identificadas</h3>
         {apuracao.linhas.length === 0 ? <EmptyState title="Nenhuma nota fiscal capturada ainda" text="Assim que as notas de entrada e saída forem importadas, o módulo apura os créditos por competência." /> : (
           <div className="overflow-x-auto">
@@ -64,7 +64,7 @@ export default function CreditosPage() {
           </div>
         )}
       </section>
-      <section className="rounded-xl border border-border bg-card p-4">
+      <section className="rounded-xl border border-card-line bg-card p-4">
         <h3 className="font-heading text-sm font-bold">Declarações e pagamentos</h3>
         {state.declaracoes.filter((item) => !email || item.cliente_email === email).length === 0 ? <p className="mt-2 text-[12px] text-muted-foreground">Nenhuma declaração registrada. Informe DEFIS, DCTFWeb, EFD ou DASN.</p> : (
           <ul className="mt-2 space-y-2 text-[13px]">

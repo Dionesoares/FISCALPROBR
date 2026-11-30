@@ -16,7 +16,7 @@ export default function ContabilidadePage() {
     return <p className="max-w-xl text-[13px] text-muted-foreground">O escritório usa o certificado {state.escritorio.certificado_validade ? `válido até ${state.escritorio.certificado_validade}` : "ainda não cadastrado"} e o CNPJ {formatCnpj(state.escritorio.cnpj)} para receber as notas pelo autXML.</p>
   }
   return (
-    <section className="max-w-xl space-y-3 rounded-xl border border-border bg-card p-4">
+    <section className="max-w-xl space-y-3 rounded-xl border border-card-line bg-card p-4">
       <h2 className="font-heading font-bold">Certificado A1 da contabilidade</h2>
       <p className="text-[12px] text-muted-foreground">É com este certificado que as notas de saída dos clientes chegam pela SEFAZ, pelo autXML. O arquivo não é armazenado.</p>
       <Field label="Razão social"><input className={controlClass} value={form.razao_social} onChange={(event) => setForm({ ...form, razao_social: event.target.value })} /></Field>

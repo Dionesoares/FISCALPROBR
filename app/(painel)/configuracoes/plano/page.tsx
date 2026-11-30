@@ -11,7 +11,7 @@ export default function PlanoConfigPage() {
   const empresa = empresaEmFoco(state)
   if (admin && !empresa) {
     return (
-      <section className="rounded-xl border border-border bg-card p-4">
+      <section className="rounded-xl border border-card-line bg-card p-4">
         <h2 className="font-heading font-bold">Licença do escritório</h2>
         <p className="mt-1 text-[13px] text-muted-foreground">{state.clientes.filter((item) => !item.arquivado).length} empresas atendidas nesta conta.</p>
         <Link href="/planos" className="mt-3 inline-block text-[13px] font-semibold text-primary">Ver planos e cobranças</Link>
@@ -21,7 +21,7 @@ export default function PlanoConfigPage() {
   if (!empresa) return <p className="text-sm">Nenhuma empresa vinculada ao seu usuário.</p>
   const cobrancas = state.cobrancas.filter((item) => item.cliente_email === empresa.email)
   return (
-    <section className="max-w-xl space-y-3 rounded-xl border border-border bg-card p-4">
+    <section className="max-w-xl space-y-3 rounded-xl border border-card-line bg-card p-4">
       <h2 className="font-heading font-bold">Plano atual</h2>
       <p className="text-[13px]">{money(empresa.plano_valor)} por mês · {empresa.situacao_pagamento.replaceAll("_", " ")}</p>
       <h3 className="pt-2 text-[13px] font-semibold">Cobranças</h3>

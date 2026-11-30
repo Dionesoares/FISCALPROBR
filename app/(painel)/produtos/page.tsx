@@ -29,7 +29,7 @@ export default function ProdutosPage() {
         <Button onClick={() => setEditando(vazio())}>Novo serviço</Button>
       </div>
       {state.produtos.length === 0 ? <EmptyState title="Nenhum produto cadastrado" text="Comece pelos serviços de emissão e captura de notas." /> : (
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div className="overflow-hidden rounded-xl border border-card-line bg-card">
           <table className="w-full text-left text-[13px]">
             <thead className="bg-muted/50 text-[10px] uppercase text-muted-foreground"><tr>{["Nome", "Tipo", "Custo", "Preço", "Margem", ""].map((head) => <th key={head} className="px-3 py-2">{head}</th>)}</tr></thead>
             <tbody>

@@ -33,13 +33,13 @@ export default function QuemSomosPage() {
       </p>
       <div className="mt-10 grid gap-4 md:grid-cols-3">
         {blocos.map((bloco) => (
-          <article key={bloco.titulo} className="rounded-2xl border border-slate-200 bg-white p-5">
+          <article key={bloco.titulo} className="rounded-2xl border border-card-line bg-white p-5">
             <h2 className="font-heading text-[16px] font-bold">{bloco.titulo}</h2>
             <p className="mt-2 text-[13.5px] leading-relaxed text-slate-500">{bloco.texto}</p>
           </article>
         ))}
       </div>
-      <div className="mt-8 max-w-2xl rounded-2xl border border-slate-200 bg-white p-5 text-[14px] leading-relaxed text-slate-600">
+      <div className="mt-8 max-w-2xl rounded-2xl border border-card-line bg-white p-5 text-[14px] leading-relaxed text-slate-600">
         Esta versão é uma demonstração. As empresas, os certificados e as notas são fictícios, ficam neste navegador e não são transmitidos ao ambiente nacional da Receita Federal.
       </div>
       <div className="mt-8 flex flex-wrap gap-3">

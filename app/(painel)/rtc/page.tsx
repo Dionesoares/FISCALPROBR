@@ -33,7 +33,7 @@ export default function RtcPage() {
         <h2 className="font-heading text-xl font-bold">Calculadora RTC</h2>
         <p className="max-w-3xl text-[13px] text-muted-foreground">Simulação de CBS, IBS e da carga que ainda resta de ICMS, ISS, PIS e COFINS. Modelo estimativo com as alíquotas de referência da LC 214/2025. Não substitui a apuração oficial.</p>
       </div>
-      <section className="grid gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-4">
+      <section className="grid gap-3 rounded-xl border border-card-line bg-card p-4 md:grid-cols-4">
         <label className="text-[12px]">Regime
           <select className="mt-1 h-9 w-full rounded-lg border border-input bg-card px-2" value={regime} onChange={(event) => setRegime(event.target.value as "regular" | "simples")}>
             <option value="simples">Simples Nacional</option>
@@ -66,7 +66,7 @@ export default function RtcPage() {
         <Card label="CBS" value={money(atual.cbs)} hint="depois do crédito das compras" />
         <Card label="IBS" value={money(atual.ibs)} hint="depois do crédito das compras" />
       </div>
-      <section className="overflow-hidden rounded-xl border border-border bg-card">
+      <section className="overflow-hidden rounded-xl border border-card-line bg-card">
         <h3 className="border-b border-border px-4 py-3 font-heading text-sm font-bold">Projeção até 2033</h3>
         <table className="w-full text-left text-[13px]">
           <thead className="text-[10px] uppercase text-muted-foreground"><tr>{["Ano", "Fase", "CBS", "IBS", "Total", "Efetiva"].map((head) => <th key={head} className="px-3 py-2">{head}</th>)}</tr></thead>
@@ -92,5 +92,5 @@ function Num({ label, value, onChange }: { label: string; value: string; onChang
   return <label className="text-[12px]">{label}<input className="mt-1 h-9 w-full rounded-lg border border-input bg-card px-2" value={value} onChange={(event) => onChange(event.target.value)} /></label>
 }
 function Card({ label, value, hint }: { label: string; value: string; hint: string }) {
-  return <article className="rounded-xl border border-border bg-card p-4"><p className="text-[11px] uppercase text-muted-foreground">{label}</p><p className="mt-1 text-xl font-bold">{value}</p><p className="text-[12px] text-muted-foreground">{hint}</p></article>
+  return <article className="rounded-xl border border-card-line bg-card p-4"><p className="text-[11px] uppercase text-muted-foreground">{label}</p><p className="mt-1 text-xl font-bold">{value}</p><p className="text-[12px] text-muted-foreground">{hint}</p></article>
 }

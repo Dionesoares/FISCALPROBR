@@ -16,7 +16,7 @@ export default function ForgotPage() {
   return (
     <div className="grid min-h-screen place-items-center bg-muted/40 px-4">
       <form
-        className="w-full max-w-md rounded-2xl border border-border bg-card p-6"
+        className="w-full max-w-md rounded-2xl border border-card-line bg-card p-6"
         onSubmit={(event) => {
           event.preventDefault()
           const result = redefinirSenha(state, email, senha)

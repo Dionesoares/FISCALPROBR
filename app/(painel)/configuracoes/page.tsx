@@ -16,7 +16,7 @@ export default function EmpresaConfigPage() {
   const [validade, setValidade] = useState(empresa?.certificado_validade || "")
   if (!empresa) return <p className="text-sm text-muted-foreground">Nenhuma empresa vinculada ao seu usuário. Peça ao escritório para cadastrar o seu e-mail na empresa.</p>
   return (
-    <section className="max-w-xl space-y-4 rounded-xl border border-border bg-card p-4">
+    <section className="max-w-xl space-y-4 rounded-xl border border-card-line bg-card p-4">
       <h2 className="font-heading text-lg font-bold">{empresa.razao_social}</h2>
       <p className="text-[13px] text-muted-foreground">{formatCnpj(empresa.cnpj)} · {empresa.cidade}/{empresa.uf} · IM {empresa.im || "não informada"}</p>
       <p className="text-[13px]">Regime: {empresa.regime === "simples" ? "Simples Nacional" : empresa.regime === "presumido" ? "Lucro Presumido" : "Lucro Real"}</p>

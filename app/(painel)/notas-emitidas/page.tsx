@@ -45,7 +45,7 @@ export default function NotasPage() {
   }, [state, busca, situacao])
 
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-card">
+    <section className="overflow-hidden rounded-xl border border-card-line bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
         <div>
           <h2 className="font-heading text-sm font-bold">Notas emitidas</h2>

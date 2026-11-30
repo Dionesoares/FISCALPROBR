@@ -53,7 +53,7 @@ export default function ClientesPage() {
             const notas = state.notas.filter((nota) => nota.cliente_email === cliente.email).slice(0, 3)
             const cobrancas = state.cobrancas.filter((item) => item.cliente_email === cliente.email).slice(0, 3)
             return (
-              <article key={cliente.id} className="rounded-xl border border-border bg-card p-4">
+              <article key={cliente.id} className="rounded-xl border border-card-line bg-card p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h3 className="font-heading text-[15px] font-bold">{cliente.razao_social}</h3>

@@ -14,7 +14,7 @@ export default function AlterdataPage() {
   const [mostrar, setMostrar] = useState(false)
   if (!admin) return <p className="max-w-xl text-[13px] text-muted-foreground">O envio para o NF-Stock é feito pelo escritório. Fale com a contabilidade se as notas ainda não aparecem no Alterdata.</p>
   return (
-    <section className="max-w-xl space-y-3 rounded-xl border border-border bg-card p-4">
+    <section className="max-w-xl space-y-3 rounded-xl border border-card-line bg-card p-4">
       <h2 className="font-heading font-bold">Conectar ao NF-Stock da Alterdata</h2>
       <p className="text-[12px] leading-relaxed text-muted-foreground">Vão NF-e, NFC-e, CT-e e NFS-e com o XML. Nesta cópia o token fica no navegador e nenhum documento é enviado à Alterdata. A Alterdata não tem ambiente de teste: no sistema original, o que for enviado entra direto no NF-Stock.</p>
       <Field label="Token do NF-Stock"><input className={controlClass} type={mostrar ? "text" : "password"} value={token} onChange={(event) => setToken(event.target.value)} /></Field>

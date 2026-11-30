@@ -70,7 +70,7 @@ export default function DashboardPage() {
                 ))}
               </select>
               <span className="block text-[10px] text-slate-400">
-                {empresa ? empresa.cidade : `${ativas.length} ${ativas.length === 1 ? "empresa" : "empresas"} na carteira`}
+                {empresa ? empresa.cidade : `${ativas.length} empresas na carteira`}
               </span>
             </span>
           </label>

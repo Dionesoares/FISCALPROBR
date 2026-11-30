@@ -19,7 +19,7 @@ O painel abre em [http://localhost:3847](http://localhost:3847).
 
 A senha do administrador fica só no servidor, na variável `ADMIN_PASSWORD`. Ela não entra no repositório.
 
-Os dados ficam no `localStorage` do navegador. O botão **Restaurar** no topo volta à demonstração inicial.
+Os dados ficam no `localStorage` do navegador. O sistema começa sem empresas, notas ou cobranças.
 
 ## O que dá para fazer
 
@@ -31,7 +31,3 @@ Os dados ficam no `localStorage` do navegador. O botão **Restaurar** no topo vo
 - Calcular CBS e IBS de 2026 a 2033.
 - Estimar crédito de IBS/CBS a 26,4% sobre as entradas e registrar declaração e pedido.
 - Guardar, só neste navegador, os campos de WhatsApp, e-mail, Alterdata e SERPRO.
-
-## Contas de demonstração
-
-As empresas Padaria Bom Pão, Oficina Rio Lontra e Clínica Sorriso Norte são fictícias. Os CNPJs não devem ser usados como cadastro real.

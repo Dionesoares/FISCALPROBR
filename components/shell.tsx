@@ -18,7 +18,6 @@ import {
   Menu,
   Plus,
   RefreshCw,
-  RotateCcw,
   Settings,
   Users,
 } from "lucide-react"
@@ -103,7 +102,11 @@ function titleFor(path: string) {
 
 function initials(nome: string) {
   const parts = nome.trim().split(/\s+/).filter(Boolean)
-  return ((parts[0]?.[0] || "") + (parts.length > 1 ? parts[1][0] : "")).toUpperCase() || "FP"
+  if (parts.length < 2) {
+    const word = parts[0] || "FP"
+    return word.slice(0, 2).replace(/^./, (letter) => letter.toUpperCase())
+  }
+  return (parts[0][0] + parts[1][0]).toUpperCase()
 }
 
 function Nav({
@@ -184,7 +187,7 @@ function Nav({
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { ready, state, setState, reset } = useStore()
+  const { ready, state, setState } = useStore()
   const router = useRouter()
   const pathname = usePathname()
   const [mobile, setMobile] = useState(false)
@@ -196,7 +199,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const empresa = empresaEmFoco(state)
   const [title, subtitle] = titleFor(pathname)
   const ativas = state.clientes.filter((item) => !item.arquivado)
-  const carteira = `${ativas.length} ${ativas.length === 1 ? "empresa" : "empresas"} na carteira`
+  const carteira = `${ativas.length} empresas na carteira`
 
   useEffect(() => {
     if (ready && !user) router.replace("/login")
@@ -344,17 +347,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
                     <div className="text-[13px] font-semibold">{user.nome}</div>
                     <div className="text-[11px] text-slate-400">{user.role === "admin" ? "Administrador contador" : "Cliente"}</div>
                   </div>
-                  <button
-                    type="button"
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] hover:bg-slate-50"
-                    onClick={() => {
-                      reset()
-                      toast.success("Demonstração restaurada.")
-                      router.push("/login")
-                    }}
-                  >
-                    <RotateCcw className="size-3.5" /> Restaurar demonstração
-                  </button>
                   <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] hover:bg-slate-50" onClick={sair}>
                     <LogOut className="size-3.5" /> Sair
                   </button>

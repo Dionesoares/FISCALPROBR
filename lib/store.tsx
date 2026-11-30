@@ -18,6 +18,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
+    window.localStorage.removeItem("fiscalprobr-copia-v1")
+    window.localStorage.removeItem("fiscalprobr-copia-v2")
     const raw = window.localStorage.getItem(STORAGE_KEY)
     if (raw) {
       try {

@@ -3,27 +3,23 @@ import { createSeed } from "../lib/seed"
 import { abrirSessao, apurarCreditos, cancelarNota, criarNota, excluirNota, login, notasVisiveis, transmitir } from "../lib/domain"
 
 const seed = createSeed()
+assert.equal(seed.clientes.length, 0)
+assert.equal(seed.notas.length, 0)
 assert.equal(login(seed, "dione2010@gmail.com", "qualquer").error, "E-mail ou senha inválidos")
 const admin = abrirSessao(seed, "dione2010@gmail.com").state
 assert.equal(admin.sessionEmail, "dione2010@gmail.com")
-assert.equal(notasVisiveis(admin).length, seed.notas.length)
+assert.equal(notasVisiveis(admin).length, 0)
 
-const focada = { ...admin, empresaId: "cli-padaria" }
-assert.ok(notasVisiveis(focada).every((nota) => nota.cliente_email === "joao@padaria.demo"))
-
-const cliente = abrirSessao(seed, "joao@padaria.demo").state
-assert.ok(notasVisiveis(cliente).every((nota) => nota.cliente_email === "joao@padaria.demo"))
-
-const criada = criarNota(focada, {
-  cliente_email: "joao@padaria.demo",
-  cliente_nome: "Padaria Bom Pão Ltda",
+const base = {
+  cliente_email: "empresa@exemplo.com",
+  cliente_nome: "Empresa Exemplo Ltda",
   cliente_cnpj: "12345678000195",
-  direcao: "saida",
-  tipo: "NFS-e",
+  direcao: "saida" as const,
+  tipo: "NFS-e" as const,
   serie: "1",
   emissao: "2026-11-29",
   competencia: "2026-11",
-  emitente: "Padaria Bom Pão Ltda",
+  emitente: "Empresa Exemplo Ltda",
   cnpj_emitente: "12345678000195",
   tomador: "Cliente Teste",
   tomador_documento: "12345678901",
@@ -46,22 +42,23 @@ const criada = criarNota(focada, {
   enviado_email: false,
   enviado_whatsapp: false,
   repetir_mensal: false,
-})
+}
+
+const criada = criarNota(admin, base)
 assert.equal(criada.nota?.situacao, "pendente")
 assert.ok(criada.nota)
-
-const bloqueio = excluirNota(focada, "nf-1")
-assert.match(bloqueio.error || "", /Cancele/)
 
 const transmitida = transmitir(criada.state, criada.nota.id, new Date("2026-11-29T15:00:00Z"))
 assert.equal(transmitida.chave?.length, 50)
 assert.equal(transmitida.state.notas.find((nota) => nota.id === criada.nota?.id)?.situacao, "autorizada")
 
+const bloqueio = excluirNota(transmitida.state, criada.nota.id)
+assert.match(bloqueio.error || "", /Cancele/)
+
 const cancelada = cancelarNota(transmitida.state, criada.nota.id, "valor incorreto")
 assert.equal(cancelada.state.notas.find((nota) => nota.id === criada.nota?.id)?.situacao, "cancelada")
 
-const creditos = apurarCreditos(seed, "joao@padaria.demo")
-assert.ok(creditos.linhas.length > 0)
+const creditos = apurarCreditos(cancelada.state, "empresa@exemplo.com")
 assert.equal(creditos.aliquota, 0.264)
 
 console.log("domain ok")

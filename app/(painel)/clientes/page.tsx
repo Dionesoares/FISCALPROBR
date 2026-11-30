@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -9,6 +9,9 @@ import { clienteVazio, currentUser, salvarCliente } from "@/lib/domain"
 import { dateBR, digits, formatCnpj, money } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import type { Cliente } from "@/lib/types"
+
+const campo =
+  "h-11 w-full rounded-lg border border-card-line bg-white px-3 text-[13px] text-slate-800 outline-none transition focus:ring-2 focus:ring-[#5b9cf5]/30"
 
 function diasCertificado(iso: string) {
   if (!iso) return null
@@ -26,6 +29,15 @@ export default function ClientesPage() {
   const [busca, setBusca] = useState("")
   const [editando, setEditando] = useState<Cliente | null>(null)
   const [convidar, setConvidar] = useState(true)
+  const [senhaCertificado, setSenhaCertificado] = useState("")
+  const [arquivoNovo, setArquivoNovo] = useState("")
+  const [conectadoAgora, setConectadoAgora] = useState(false)
+
+  useEffect(() => {
+    setSenhaCertificado("")
+    setArquivoNovo("")
+    setConectadoAgora(false)
+  }, [editando?.id])
   const lista = (admin ? state.clientes : state.clientes.filter((cliente) => cliente.id === user?.clienteId))
     .filter((cliente) => cliente.arquivado === arquivados)
     .filter((cliente) => `${cliente.razao_social} ${cliente.cnpj} ${cliente.cidade}`.toLowerCase().includes(busca.toLowerCase()))
@@ -64,7 +76,8 @@ export default function ClientesPage() {
                     <div className="font-semibold">{money(cliente.plano_valor)} / mês</div>
                     <div className="capitalize text-muted-foreground">{cliente.situacao_pagamento.replace("_", " ")}</div>
                     <div className={dias !== null && dias < 30 ? "text-amber-700" : "text-muted-foreground"}>
-                      {!cliente.certificado_validade ? "Sem certificado" : dias !== null && dias < 0 ? `vencido há ${Math.abs(dias)} dias` : `válido até ${dateBR(cliente.certificado_validade)}`}
+                      {cliente.certificado_nome ? cliente.certificado_nome : "Sem certificado"}
+                      {cliente.certificado_validade ? (dias !== null && dias < 0 ? ` · vencido há ${Math.abs(dias)} dias` : ` · válido até ${dateBR(cliente.certificado_validade)}`) : ""}
                     </div>
                     {admin && <Button className="mt-2" size="sm" variant="outline" onClick={() => setEditando(cliente)}>Editar</Button>}
                   </div>
@@ -85,26 +98,26 @@ export default function ClientesPage() {
         </div>
       )}
       <Dialog open={!!editando} onOpenChange={(open) => !open && setEditando(null)}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+        <DialogContent className="max-h-[90vh] overflow-y-auto border border-card-line sm:max-w-xl">
           <DialogHeader><DialogTitle>{editando && state.clientes.some((item) => item.id === editando.id) ? "Editar cliente" : "Adicionar cliente"}</DialogTitle></DialogHeader>
           {editando && (
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Razão social" className="sm:col-span-2"><input className={controlClass} value={editando.razao_social} onChange={(event) => setEditando({ ...editando, razao_social: event.target.value })} /></Field>
-              <Field label="Nome fantasia"><input className={controlClass} value={editando.nome_fantasia} onChange={(event) => setEditando({ ...editando, nome_fantasia: event.target.value })} /></Field>
-              <Field label="CNPJ"><input className={controlClass} value={editando.cnpj} onChange={(event) => setEditando({ ...editando, cnpj: digits(event.target.value) })} /></Field>
-              <Field label="E-mail de acesso"><input className={controlClass} value={editando.email} onChange={(event) => setEditando({ ...editando, email: event.target.value })} /></Field>
-              <Field label="Cidade"><input className={controlClass} value={editando.cidade} onChange={(event) => setEditando({ ...editando, cidade: event.target.value })} /></Field>
+              <Field label="Razão social" className="sm:col-span-2"><input className={campo} value={editando.razao_social} onChange={(event) => setEditando({ ...editando, razao_social: event.target.value })} /></Field>
+              <Field label="Nome fantasia"><input className={campo} value={editando.nome_fantasia} onChange={(event) => setEditando({ ...editando, nome_fantasia: event.target.value })} /></Field>
+              <Field label="CNPJ"><input className={campo} value={editando.cnpj} onChange={(event) => setEditando({ ...editando, cnpj: digits(event.target.value) })} /></Field>
+              <Field label="E-mail de acesso"><input className={campo} value={editando.email} onChange={(event) => setEditando({ ...editando, email: event.target.value })} /></Field>
+              <Field label="Cidade"><input className={campo} value={editando.cidade} onChange={(event) => setEditando({ ...editando, cidade: event.target.value })} /></Field>
               <Field label="Regime">
-                <select className={controlClass} value={editando.regime} onChange={(event) => setEditando({ ...editando, regime: event.target.value as Cliente["regime"] })}>
+                <select className={campo} value={editando.regime} onChange={(event) => setEditando({ ...editando, regime: event.target.value as Cliente["regime"] })}>
                   <option value="simples">Simples Nacional</option>
                   <option value="presumido">Lucro Presumido</option>
                   <option value="real">Lucro Real</option>
                 </select>
               </Field>
-              <Field label="Certificado A1 vence em"><input className={controlClass} type="date" value={editando.certificado_validade} onChange={(event) => setEditando({ ...editando, certificado_validade: event.target.value })} /></Field>
-              <Field label="Valor mensal (R$)"><input className={controlClass} value={String(editando.plano_valor)} onChange={(event) => setEditando({ ...editando, plano_valor: Number(event.target.value.replace(",", ".")) || 0 })} /></Field>
+              <Field label="Certificado A1 vence em"><input className={campo} type="date" value={editando.certificado_validade} onChange={(event) => setEditando({ ...editando, certificado_validade: event.target.value })} /></Field>
+              <Field label="Valor mensal (R$)"><input className={campo} value={String(editando.plano_valor)} onChange={(event) => setEditando({ ...editando, plano_valor: Number(event.target.value.replace(",", ".")) || 0 })} /></Field>
               <Field label="Situação de pagamento">
-                <select className={controlClass} value={editando.situacao_pagamento} onChange={(event) => setEditando({ ...editando, situacao_pagamento: event.target.value as Cliente["situacao_pagamento"] })}>
+                <select className={campo} value={editando.situacao_pagamento} onChange={(event) => setEditando({ ...editando, situacao_pagamento: event.target.value as Cliente["situacao_pagamento"] })}>
                   <option value="sem_cobranca">Sem cobrança</option>
                   <option value="aguardando">Aguardando pagamento</option>
                   <option value="pago">Pago</option>
@@ -113,11 +126,81 @@ export default function ClientesPage() {
               </Field>
               <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={convidar} onChange={(event) => setConvidar(event.target.checked)} /> Convidar este e-mail para acessar o painel do cliente</label>
               <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={editando.arquivado} onChange={(event) => setEditando({ ...editando, arquivado: event.target.checked, status: event.target.checked ? "arquivado" : "ativo" })} /> Arquivar cliente</label>
+              <section className="space-y-3 rounded-xl border border-card-line bg-white p-4 sm:col-span-2">
+                <div>
+                  <h2 className="font-heading text-[15px] font-bold text-slate-950">Conexão com a Receita Federal</h2>
+                  <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+                    Conecte o certificado digital A1 desta empresa. O arquivo e a senha ficam só nesta sessão e não são enviados ao ambiente nacional.
+                  </p>
+                </div>
+                <Field label="Certificado digital (.pfx ou .p12)">
+                  <label className="flex h-11 items-center gap-2 rounded-lg border border-card-line bg-white px-2">
+                    <span className="shrink-0 rounded-md border border-card-line px-2 py-1 text-[12px] font-semibold text-slate-800">Selecionar certificado</span>
+                    <span className="truncate text-[12px] text-slate-500">{arquivoNovo || editando.certificado_nome || "Nenhum arquivo selecionado"}</span>
+                    <input
+                      className="sr-only"
+                      type="file"
+                      accept=".pfx,.p12,application/x-pkcs12"
+                      onChange={(event) => {
+                        setArquivoNovo(event.target.files?.[0]?.name || "")
+                        setConectadoAgora(false)
+                      }}
+                    />
+                  </label>
+                </Field>
+                <Field label="Senha de acesso do certificado">
+                  <input
+                    className={campo}
+                    type="password"
+                    autoComplete="new-password"
+                    value={senhaCertificado}
+                    onChange={(event) => {
+                      setSenhaCertificado(event.target.value)
+                      setConectadoAgora(false)
+                    }}
+                  />
+                </Field>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className={`text-[12px] font-medium ${conectadoAgora ? "text-emerald-600" : "text-slate-500"}`}>
+                    {conectadoAgora
+                      ? `Certificado ${editando.certificado_nome} registrado nesta cópia.`
+                      : editando.certificado_nome
+                        ? `Certificado atual: ${editando.certificado_nome}`
+                        : "Aguardando o certificado e a senha."}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const nome = arquivoNovo || editando.certificado_nome
+                      if (!nome) {
+                        toast.error("Selecione o certificado digital A1 (.pfx ou .p12).")
+                        return
+                      }
+                      if (senhaCertificado.trim().length < 4) {
+                        toast.error("Informe a senha de acesso do certificado.")
+                        return
+                      }
+                      setEditando({ ...editando, certificado_nome: nome })
+                      setArquivoNovo("")
+                      setSenhaCertificado("")
+                      setConectadoAgora(true)
+                      toast.success("Certificado registrado nesta cópia. A senha não foi gravada e o arquivo não foi enviado.")
+                    }}
+                  >
+                    Conectar
+                  </Button>
+                </div>
+              </section>
             </div>
           )}
           <DialogFooter>
             <Button onClick={() => {
               if (!editando) return
+              if ((arquivoNovo || senhaCertificado) && !conectadoAgora) {
+                toast.error("Conecte o certificado digital antes de salvar.")
+                return
+              }
               const result = salvarCliente(state, editando, convidar)
               if (result.error || !result.state) {
                 toast.error(result.error || "Não foi possível salvar o cliente.")

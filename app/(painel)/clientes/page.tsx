@@ -5,7 +5,8 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { controlClass, EmptyState, Field } from "@/components/bits"
-import { abrirCertificado, calculadoraOficialDisponivel } from "@/lib/certificado"
+import { abrirCertificado } from "@/lib/certificado"
+import { EMISSOR_CERTIFICADO_URL } from "@/lib/nfse-nacional"
 import { clienteVazio, currentUser, salvarCliente } from "@/lib/domain"
 import { dateBR, digits, formatCnpj, money } from "@/lib/format"
 import { useStore } from "@/lib/store"
@@ -131,7 +132,7 @@ export default function ClientesPage() {
                 <div>
                   <h2 className="font-heading text-[15px] font-bold text-slate-950">Conexão com a Receita Federal</h2>
                   <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-                    Abra o certificado digital A1 com a senha de acesso. A validação ocorre neste navegador. O cálculo de CBS e IBS usa a calculadora oficial da Receita Federal quando ela está em execução neste computador.
+                    Confira o certificado A1 e a senha. Em seguida o sistema abre o Emissor Nacional em nfse.gov.br. O site do governo pede o certificado instalado neste navegador para entrar no ambiente nacional.
                   </p>
                 </div>
                 <Field label="Certificado digital (.pfx ou .p12)">
@@ -178,20 +179,18 @@ export default function ClientesPage() {
                         return
                       }
                       const empresa = editando
+                      const janela = window.open("", "_blank")
                       void abrirCertificado(arquivo, senhaCertificado)
-                        .then(async (aberto) => {
-                          const calculadora = await calculadoraOficialDisponivel(empresa.regime)
+                        .then((aberto) => {
                           setEditando({ ...empresa, certificado_nome: arquivo.name, certificado_validade: aberto.validade })
                           setArquivo(null)
                           setSenhaCertificado("")
                           setConectadoAgora(`${aberto.titular} · válido até ${dateBR(aberto.validade)}`)
-                          toast.success(
-                            calculadora
-                              ? `Certificado validado para ${aberto.titular}. A calculadora oficial da Receita Federal respondeu neste computador.`
-                              : `Certificado validado para ${aberto.titular}. Válido até ${dateBR(aberto.validade)}.`,
-                          )
+                          if (janela) janela.location.href = EMISSOR_CERTIFICADO_URL
+                          toast.success(`Certificado de ${aberto.titular} conferido. O Emissor Nacional abriu para o acesso com esse certificado.`)
                         })
                         .catch((error: unknown) => {
+                          janela?.close()
                           setConectadoAgora("")
                           toast.error(error instanceof Error ? error.message : "Não foi possível abrir o certificado.")
                         })
@@ -199,6 +198,7 @@ export default function ClientesPage() {
                   >
                     Conectar
                   </Button>
+                  <a href={EMISSOR_CERTIFICADO_URL} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center rounded-lg border border-card-line bg-white px-2.5 text-[13px] font-medium text-slate-800 hover:bg-slate-50">Emissor Nacional</a>
                 </div>
               </section>
             </div>

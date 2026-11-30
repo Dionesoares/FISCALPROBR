@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { controlClass } from "@/components/bits"
 import { NovaEmpresa } from "@/components/nova-empresa"
 import { criarNota, empresaEmFoco, resumoDashboard } from "@/lib/domain"
+import { EMISSOR_CERTIFICADO_URL } from "@/lib/nfse-nacional"
 import { formatCnpj, money, parseMoney, todayISO } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import type { Cliente, Periodo, TipoNota } from "@/lib/types"
@@ -110,10 +111,10 @@ export default function DashboardPage() {
         >
           {userAdmin ? "Gerar notas em grupo" : "Notas em grupo"}
         </button>
-        <span className="inline-flex h-10 items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 text-[13px] font-semibold text-emerald-600">
+        <a href={EMISSOR_CERTIFICADO_URL} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 text-[13px] font-semibold text-emerald-600 hover:bg-emerald-50">
           <span className="size-2 rounded-full bg-emerald-500" />
-          Emissão online
-        </span>
+          Emissor Nacional
+        </a>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (

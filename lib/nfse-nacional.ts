@@ -1,6 +1,9 @@
 import { digits } from "@/lib/format"
 import type { Nota } from "@/lib/types"
 
+export const EMISSOR_LOGIN_URL = "https://www.nfse.gov.br/EmissorNacional/Login?ReturnUrl=%2fEmissorNacional"
+export const EMISSOR_CERTIFICADO_URL = "https://certificado.nfse.gov.br/EmissorNacional/Certificado"
+
 function xml(valor: unknown) {
   return String(valor ?? "")
     .replace(/&/g, "&amp;")

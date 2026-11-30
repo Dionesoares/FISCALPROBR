@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { NovaEmpresa } from "@/components/nova-empresa"
 import { currentUser, empresaEmFoco } from "@/lib/domain"
+import { EMISSOR_CERTIFICADO_URL } from "@/lib/nfse-nacional"
 import { formatCnpj } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import { cn } from "cn"
@@ -309,10 +310,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <Plus className="size-3.5" />
               Nova NFS-e
             </Link>
-            <span className="inline-flex h-9 items-center gap-2 px-1 text-[13px] font-medium text-slate-700">
+            <a
+              href={EMISSOR_CERTIFICADO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-9 items-center gap-2 rounded-full border border-card-line bg-white px-3 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
+            >
               <span className="size-2 rounded-full bg-emerald-500" />
-              Emissão online
-            </span>
+              Emissor Nacional
+            </a>
             <button
               type="button"
               aria-label="Atualizar"

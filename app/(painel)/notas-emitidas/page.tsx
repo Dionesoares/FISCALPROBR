@@ -101,14 +101,18 @@ export default function NotasPage() {
                                 return
                               }
                               setState(() => result.state)
-                              toast.success(`NFS-e nº ${nota.numero} transmitida na demonstração. Chave ${result.chave}.`)
+                              toast.success(`NFS-e nº ${nota.numero} autorizada. O DANFSe e o XML nacional estão disponíveis.`)
                             }}
                           >
                             Transmitir
                           </Button>
                         )}
-                        <Button size="sm" variant="outline" onClick={() => baixarDanfse(nota)}>PDF</Button>
-                        <Button size="sm" variant="outline" onClick={() => { if (!baixarXml(nota)) toast.error("O XML fica disponível depois da transmissão da nota.") }}>XML</Button>
+                        {(nota.situacao === "autorizada" || nota.situacao === "cancelada") && (
+                          <>
+                            <Button size="sm" variant="outline" onClick={() => baixarDanfse(nota)}>DANFSe</Button>
+                            <Button size="sm" variant="outline" onClick={() => { if (!baixarXml(nota)) toast.error("O XML nacional fica disponível depois da autorização da nota.") }}>XML</Button>
+                          </>
+                        )}
                         {nota.situacao === "autorizada" && <Button size="sm" variant="outline" className="text-destructive" onClick={() => { setMotivo(""); setCancelar(nota) }}>Cancelar</Button>}
                         <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setExcluir(nota)}>Excluir</Button>
                       </div>

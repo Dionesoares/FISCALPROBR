@@ -50,7 +50,10 @@ assert.ok(criada.nota)
 
 const transmitida = transmitir(criada.state, criada.nota.id, new Date("2026-11-29T15:00:00Z"))
 assert.equal(transmitida.chave?.length, 50)
-assert.equal(transmitida.state.notas.find((nota) => nota.id === criada.nota?.id)?.situacao, "autorizada")
+const autorizada = transmitida.state.notas.find((nota) => nota.id === criada.nota?.id)
+assert.equal(autorizada?.situacao, "autorizada")
+assert.match(autorizada?.xml_conteudo || "", /xmlns="http:\/\/www.sped.fazenda.gov.br\/nfse"/)
+assert.match(autorizada?.xml_conteudo || "", /<nNFSe>1<\/nNFSe>/)
 
 const bloqueio = excluirNota(transmitida.state, criada.nota.id)
 assert.match(bloqueio.error || "", /Cancele/)

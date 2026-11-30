@@ -1,3 +1,4 @@
+import { xmlNacional } from "@/lib/nfse-nacional"
 import { IVA_REF } from "@/lib/rtc"
 import { competenciaOf, digits, todayISO } from "@/lib/format"
 import type {
@@ -150,22 +151,7 @@ export function atualizarNota(state: AppState, id: string, patch: Partial<Nota>)
 }
 
 function xmlDaNota(nota: Nota) {
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<NFSe demo="1" geradoPor="FISCALPROBR-copia">
-  <numero>${nota.numero}</numero>
-  <serie>${nota.serie}</serie>
-  <chave>${nota.chave}</chave>
-  <protocolo>${nota.protocolo}</protocolo>
-  <prestador>${nota.emitente}</prestador>
-  <cnpjPrestador>${nota.cnpj_emitente}</cnpjPrestador>
-  <tomador>${nota.tomador}</tomador>
-  <documentoTomador>${nota.tomador_documento}</documentoTomador>
-  <descricao>${nota.descricao}</descricao>
-  <valor>${nota.valor.toFixed(2)}</valor>
-  <codigoTributacaoNacional>${nota.codigo_tributacao_nacional}</codigoTributacaoNacional>
-  <nbs>${nota.nbs}</nbs>
-  <situacao>${nota.situacao}</situacao>
-</NFSe>`
+  return xmlNacional(nota)
 }
 
 export function transmitir(state: AppState, id: string, now = new Date()): { state: AppState; error?: string; chave?: string } {

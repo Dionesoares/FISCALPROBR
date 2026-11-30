@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { controlClass, EmptyState, Field } from "@/components/bits"
+import { abrirCertificado, calculadoraOficialDisponivel } from "@/lib/certificado"
 import { clienteVazio, currentUser, salvarCliente } from "@/lib/domain"
 import { dateBR, digits, formatCnpj, money } from "@/lib/format"
 import { useStore } from "@/lib/store"
@@ -30,13 +31,13 @@ export default function ClientesPage() {
   const [editando, setEditando] = useState<Cliente | null>(null)
   const [convidar, setConvidar] = useState(true)
   const [senhaCertificado, setSenhaCertificado] = useState("")
-  const [arquivoNovo, setArquivoNovo] = useState("")
-  const [conectadoAgora, setConectadoAgora] = useState(false)
+  const [arquivo, setArquivo] = useState<File | null>(null)
+  const [conectadoAgora, setConectadoAgora] = useState("")
 
   useEffect(() => {
     setSenhaCertificado("")
-    setArquivoNovo("")
-    setConectadoAgora(false)
+    setArquivo(null)
+    setConectadoAgora("")
   }, [editando?.id])
   const lista = (admin ? state.clientes : state.clientes.filter((cliente) => cliente.id === user?.clienteId))
     .filter((cliente) => cliente.arquivado === arquivados)
@@ -130,20 +131,20 @@ export default function ClientesPage() {
                 <div>
                   <h2 className="font-heading text-[15px] font-bold text-slate-950">Conexão com a Receita Federal</h2>
                   <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-                    Conecte o certificado digital A1 desta empresa. O arquivo e a senha ficam só nesta sessão e não são enviados ao ambiente nacional.
+                    Abra o certificado digital A1 com a senha de acesso. A validação ocorre neste navegador. O cálculo de CBS e IBS usa a calculadora oficial da Receita Federal quando ela está em execução neste computador.
                   </p>
                 </div>
                 <Field label="Certificado digital (.pfx ou .p12)">
                   <label className="flex h-11 items-center gap-2 rounded-lg border border-card-line bg-white px-2">
                     <span className="shrink-0 rounded-md border border-card-line px-2 py-1 text-[12px] font-semibold text-slate-800">Selecionar certificado</span>
-                    <span className="truncate text-[12px] text-slate-500">{arquivoNovo || editando.certificado_nome || "Nenhum arquivo selecionado"}</span>
+                    <span className="truncate text-[12px] text-slate-500">{arquivo?.name || editando.certificado_nome || "Nenhum arquivo selecionado"}</span>
                     <input
                       className="sr-only"
                       type="file"
                       accept=".pfx,.p12,application/x-pkcs12"
                       onChange={(event) => {
-                        setArquivoNovo(event.target.files?.[0]?.name || "")
-                        setConectadoAgora(false)
+                        setArquivo(event.target.files?.[0] || null)
+                        setConectadoAgora("")
                       }}
                     />
                   </label>
@@ -156,36 +157,44 @@ export default function ClientesPage() {
                     value={senhaCertificado}
                     onChange={(event) => {
                       setSenhaCertificado(event.target.value)
-                      setConectadoAgora(false)
+                      setConectadoAgora("")
                     }}
                   />
                 </Field>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className={`text-[12px] font-medium ${conectadoAgora ? "text-emerald-600" : "text-slate-500"}`}>
-                    {conectadoAgora
-                      ? `Certificado ${editando.certificado_nome} registrado nesta cópia.`
-                      : editando.certificado_nome
-                        ? `Certificado atual: ${editando.certificado_nome}`
-                        : "Aguardando o certificado e a senha."}
+                    {conectadoAgora || (editando.certificado_nome ? `Certificado atual: ${editando.certificado_nome}` : "Aguardando o certificado e a senha.")}
                   </p>
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => {
-                      const nome = arquivoNovo || editando.certificado_nome
-                      if (!nome) {
+                      if (!arquivo) {
                         toast.error("Selecione o certificado digital A1 (.pfx ou .p12).")
                         return
                       }
-                      if (senhaCertificado.trim().length < 4) {
+                      if (!senhaCertificado) {
                         toast.error("Informe a senha de acesso do certificado.")
                         return
                       }
-                      setEditando({ ...editando, certificado_nome: nome })
-                      setArquivoNovo("")
-                      setSenhaCertificado("")
-                      setConectadoAgora(true)
-                      toast.success("Certificado registrado nesta cópia. A senha não foi gravada e o arquivo não foi enviado.")
+                      const empresa = editando
+                      void abrirCertificado(arquivo, senhaCertificado)
+                        .then(async (aberto) => {
+                          const calculadora = await calculadoraOficialDisponivel(empresa.regime)
+                          setEditando({ ...empresa, certificado_nome: arquivo.name, certificado_validade: aberto.validade })
+                          setArquivo(null)
+                          setSenhaCertificado("")
+                          setConectadoAgora(`${aberto.titular} · válido até ${dateBR(aberto.validade)}`)
+                          toast.success(
+                            calculadora
+                              ? `Certificado validado para ${aberto.titular}. A calculadora oficial da Receita Federal respondeu neste computador.`
+                              : `Certificado validado para ${aberto.titular}. Válido até ${dateBR(aberto.validade)}.`,
+                          )
+                        })
+                        .catch((error: unknown) => {
+                          setConectadoAgora("")
+                          toast.error(error instanceof Error ? error.message : "Não foi possível abrir o certificado.")
+                        })
                     }}
                   >
                     Conectar
@@ -197,8 +206,8 @@ export default function ClientesPage() {
           <DialogFooter>
             <Button onClick={() => {
               if (!editando) return
-              if ((arquivoNovo || senhaCertificado) && !conectadoAgora) {
-                toast.error("Conecte o certificado digital antes de salvar.")
+              if (arquivo && !conectadoAgora) {
+                toast.error("Abra o certificado digital com a senha antes de salvar.")
                 return
               }
               const result = salvarCliente(state, editando, convidar)

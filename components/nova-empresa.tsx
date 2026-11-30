@@ -5,8 +5,9 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field } from "@/components/bits"
+import { abrirCertificado, calculadoraOficialDisponivel } from "@/lib/certificado"
 import { clienteVazio, salvarCliente } from "@/lib/domain"
-import { digits } from "@/lib/format"
+import { dateBR, digits } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import type { Cliente } from "@/lib/types"
 
@@ -18,13 +19,15 @@ export function NovaEmpresa({ open, onOpenChange }: { open: boolean; onOpenChang
   const [form, setForm] = useState<Cliente>(() => clienteVazio())
   const [buscando, setBuscando] = useState(false)
   const [senhaCertificado, setSenhaCertificado] = useState("")
-  const [conectado, setConectado] = useState(false)
+  const [arquivo, setArquivo] = useState<File | null>(null)
+  const [conectado, setConectado] = useState("")
 
   useEffect(() => {
     if (!open) return
     setForm(clienteVazio())
     setSenhaCertificado("")
-    setConectado(false)
+    setArquivo(null)
+    setConectado("")
   }, [open])
 
   async function buscarCnpj() {
@@ -60,18 +63,30 @@ export function NovaEmpresa({ open, onOpenChange }: { open: boolean; onOpenChang
     }
   }
 
-  function conectar() {
-    if (!form.certificado_nome) {
+  async function conectar() {
+    if (!arquivo) {
       toast.error("Selecione o certificado digital A1 (.pfx ou .p12).")
       return
     }
-    if (senhaCertificado.trim().length < 4) {
+    if (!senhaCertificado) {
       toast.error("Informe a senha de acesso do certificado.")
       return
     }
-    setConectado(true)
-    setSenhaCertificado("")
-    toast.success("Certificado registrado nesta cópia. A senha não foi gravada e o arquivo não foi enviado.")
+    try {
+      const aberto = await abrirCertificado(arquivo, senhaCertificado)
+      const calculadora = await calculadoraOficialDisponivel(form.regime)
+      setForm((current) => ({ ...current, certificado_nome: arquivo.name, certificado_validade: aberto.validade }))
+      setConectado(`${aberto.titular} · válido até ${dateBR(aberto.validade)}`)
+      setSenhaCertificado("")
+      toast.success(
+        calculadora
+          ? `Certificado validado para ${aberto.titular}. A calculadora oficial da Receita Federal respondeu neste computador.`
+          : `Certificado validado para ${aberto.titular}. Válido até ${dateBR(aberto.validade)}.`,
+      )
+    } catch (error) {
+      setConectado("")
+      toast.error(error instanceof Error ? error.message : "Não foi possível abrir o certificado.")
+    }
   }
 
   return (
@@ -108,21 +123,21 @@ export function NovaEmpresa({ open, onOpenChange }: { open: boolean; onOpenChang
           <div>
             <h2 className="font-heading text-[15px] font-bold text-slate-950">Conexão com a Receita Federal</h2>
             <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-              Use o certificado digital A1 da empresa e a senha de acesso. O arquivo e a senha permanecem neste navegador apenas durante o cadastro e não são transmitidos ao ambiente nacional.
+              Abra o certificado digital A1 com a senha de acesso. A validação ocorre neste navegador. O cálculo de CBS e IBS usa a calculadora oficial da Receita Federal quando ela está em execução neste computador.
             </p>
           </div>
           <Field label="Certificado digital (.pfx ou .p12)">
             <label className="flex h-11 items-center gap-2 rounded-lg border border-card-line bg-white px-2">
               <span className="shrink-0 rounded-md border border-card-line px-2 py-1 text-[12px] font-semibold text-slate-800">Selecionar certificado</span>
-              <span className="truncate text-[12px] text-slate-500">{form.certificado_nome || "Nenhum arquivo selecionado"}</span>
+              <span className="truncate text-[12px] text-slate-500">{arquivo?.name || "Nenhum arquivo selecionado"}</span>
               <input
                 className="sr-only"
                 type="file"
                 accept=".pfx,.p12,application/x-pkcs12"
                 onChange={(event) => {
-                  const nome = event.target.files?.[0]?.name || ""
-                  setForm((current) => ({ ...current, certificado_nome: nome }))
-                  setConectado(false)
+                  const escolhido = event.target.files?.[0] || null
+                  setArquivo(escolhido)
+                  setConectado("")
                 }}
               />
             </label>
@@ -135,13 +150,13 @@ export function NovaEmpresa({ open, onOpenChange }: { open: boolean; onOpenChang
               value={senhaCertificado}
               onChange={(event) => {
                 setSenhaCertificado(event.target.value)
-                setConectado(false)
+                setConectado("")
               }}
             />
           </Field>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className={`text-[12px] font-medium ${conectado ? "text-emerald-600" : "text-slate-500"}`}>
-              {conectado ? `Certificado ${form.certificado_nome} registrado nesta cópia.` : "Aguardando o certificado e a senha."}
+              {conectado || "Aguardando o certificado e a senha."}
             </p>
             <Button type="button" variant="outline" onClick={conectar}>Conectar</Button>
           </div>
@@ -151,7 +166,7 @@ export function NovaEmpresa({ open, onOpenChange }: { open: boolean; onOpenChang
           <Button
             onClick={() => {
               if (!conectado) {
-                toast.error("Conecte o certificado digital antes de salvar a empresa.")
+                toast.error("Abra o certificado digital com a senha antes de salvar a empresa.")
                 return
               }
               const result = salvarCliente(state, { ...form, cnpj: digits(form.cnpj) }, true)

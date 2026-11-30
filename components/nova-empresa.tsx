@@ -1,19 +1,31 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { controlClass, Field } from "@/components/bits"
+import { Field } from "@/components/bits"
 import { clienteVazio, salvarCliente } from "@/lib/domain"
 import { digits } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import type { Cliente } from "@/lib/types"
 
+const campo =
+  "h-11 w-full rounded-lg border border-card-line bg-white px-3 text-[13px] text-slate-800 outline-none transition file:mr-3 file:rounded-md file:border file:border-card-line file:bg-white file:px-2 file:py-1 file:text-[12px] file:font-semibold focus:ring-2 focus:ring-[#5b9cf5]/30"
+
 export function NovaEmpresa({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { state, setState } = useStore()
   const [form, setForm] = useState<Cliente>(() => clienteVazio())
   const [buscando, setBuscando] = useState(false)
+  const [senhaCertificado, setSenhaCertificado] = useState("")
+  const [conectado, setConectado] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    setForm(clienteVazio())
+    setSenhaCertificado("")
+    setConectado(false)
+  }, [open])
 
   async function buscarCnpj() {
     const cnpj = digits(form.cnpj)
@@ -40,7 +52,7 @@ export function NovaEmpresa({ open, onOpenChange }: { open: boolean; onOpenChang
         telefone: digits(data.ddd_telefone_1 || ""),
         email: data.email || current.email,
       }))
-      toast.success("Dados da Receita preenchidos.")
+      toast.success("Dados públicos do CNPJ preenchidos.")
     } catch {
       toast.error("Não foi possível consultar o CNPJ agora. Preencha manualmente.")
     } finally {
@@ -48,47 +60,109 @@ export function NovaEmpresa({ open, onOpenChange }: { open: boolean; onOpenChang
     }
   }
 
+  function conectar() {
+    if (!form.certificado_nome) {
+      toast.error("Selecione o certificado digital A1 (.pfx ou .p12).")
+      return
+    }
+    if (senhaCertificado.trim().length < 4) {
+      toast.error("Informe a senha de acesso do certificado.")
+      return
+    }
+    setConectado(true)
+    setSenhaCertificado("")
+    toast.success("Certificado registrado nesta cópia. A senha não foi gravada e o arquivo não foi enviado.")
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto border border-card-line sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Nova empresa</DialogTitle>
         </DialogHeader>
-        <p className="text-[12px] text-muted-foreground">Cadastre a empresa que vai emitir as notas. O arquivo do certificado fica só como nome: esta cópia não guarda o .pfx.</p>
+        <p className="text-[12px] text-muted-foreground">Cadastre a empresa que vai emitir as notas e registre o certificado A1 para a conexão com a Receita Federal.</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="CNPJ" className="sm:col-span-2">
             <div className="flex gap-2">
-              <input className={controlClass} value={form.cnpj} onChange={(event) => setForm({ ...form, cnpj: event.target.value })} />
+              <input className={campo} value={form.cnpj} onChange={(event) => setForm({ ...form, cnpj: event.target.value })} />
               <Button type="button" variant="outline" onClick={buscarCnpj} disabled={buscando}>Buscar</Button>
             </div>
           </Field>
-          <Field label="Razão social" className="sm:col-span-2"><input className={controlClass} value={form.razao_social} onChange={(event) => setForm({ ...form, razao_social: event.target.value })} /></Field>
-          <Field label="Nome fantasia"><input className={controlClass} value={form.nome_fantasia} onChange={(event) => setForm({ ...form, nome_fantasia: event.target.value })} /></Field>
-          <Field label="Inscrição municipal"><input className={controlClass} value={form.im} onChange={(event) => setForm({ ...form, im: event.target.value })} /></Field>
-          <Field label="Cidade"><input className={controlClass} value={form.cidade} onChange={(event) => setForm({ ...form, cidade: event.target.value })} /></Field>
-          <Field label="UF"><input className={controlClass} value={form.uf} onChange={(event) => setForm({ ...form, uf: event.target.value })} /></Field>
-          <Field label="E-mail de acesso" className="sm:col-span-2"><input className={controlClass} value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></Field>
+          <Field label="Razão social" className="sm:col-span-2"><input className={campo} value={form.razao_social} onChange={(event) => setForm({ ...form, razao_social: event.target.value })} /></Field>
+          <Field label="Nome fantasia"><input className={campo} value={form.nome_fantasia} onChange={(event) => setForm({ ...form, nome_fantasia: event.target.value })} /></Field>
+          <Field label="Inscrição municipal"><input className={campo} value={form.im} onChange={(event) => setForm({ ...form, im: event.target.value })} /></Field>
+          <Field label="Cidade"><input className={campo} value={form.cidade} onChange={(event) => setForm({ ...form, cidade: event.target.value })} /></Field>
+          <Field label="UF"><input className={campo} value={form.uf} onChange={(event) => setForm({ ...form, uf: event.target.value })} /></Field>
+          <Field label="E-mail de acesso" className="sm:col-span-2"><input className={campo} type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></Field>
           <Field label="Regime">
-            <select className={controlClass} value={form.regime} onChange={(event) => setForm({ ...form, regime: event.target.value as Cliente["regime"] })}>
+            <select className={campo} value={form.regime} onChange={(event) => setForm({ ...form, regime: event.target.value as Cliente["regime"] })}>
               <option value="simples">Simples Nacional</option>
               <option value="presumido">Lucro Presumido</option>
               <option value="real">Lucro Real</option>
             </select>
           </Field>
-          <Field label="Certificado válido até"><input className={controlClass} type="date" value={form.certificado_validade} onChange={(event) => setForm({ ...form, certificado_validade: event.target.value })} /></Field>
+          <Field label="Certificado válido até"><input className={campo} type="date" value={form.certificado_validade} onChange={(event) => setForm({ ...form, certificado_validade: event.target.value })} /></Field>
         </div>
+
+        <section className="space-y-3 rounded-xl border border-card-line bg-white p-4">
+          <div>
+            <h2 className="font-heading text-[15px] font-bold text-slate-950">Conexão com a Receita Federal</h2>
+            <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
+              Use o certificado digital A1 da empresa e a senha de acesso. O arquivo e a senha permanecem neste navegador apenas durante o cadastro e não são transmitidos ao ambiente nacional.
+            </p>
+          </div>
+          <Field label="Certificado digital (.pfx ou .p12)">
+            <label className="flex h-11 items-center gap-2 rounded-lg border border-card-line bg-white px-2">
+              <span className="shrink-0 rounded-md border border-card-line px-2 py-1 text-[12px] font-semibold text-slate-800">Selecionar certificado</span>
+              <span className="truncate text-[12px] text-slate-500">{form.certificado_nome || "Nenhum arquivo selecionado"}</span>
+              <input
+                className="sr-only"
+                type="file"
+                accept=".pfx,.p12,application/x-pkcs12"
+                onChange={(event) => {
+                  const nome = event.target.files?.[0]?.name || ""
+                  setForm((current) => ({ ...current, certificado_nome: nome }))
+                  setConectado(false)
+                }}
+              />
+            </label>
+          </Field>
+          <Field label="Senha de acesso do certificado">
+            <input
+              className={campo}
+              type="password"
+              autoComplete="new-password"
+              value={senhaCertificado}
+              onChange={(event) => {
+                setSenhaCertificado(event.target.value)
+                setConectado(false)
+              }}
+            />
+          </Field>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className={`text-[12px] font-medium ${conectado ? "text-emerald-600" : "text-slate-500"}`}>
+              {conectado ? `Certificado ${form.certificado_nome} registrado nesta cópia.` : "Aguardando o certificado e a senha."}
+            </p>
+            <Button type="button" variant="outline" onClick={conectar}>Conectar</Button>
+          </div>
+        </section>
+
         <DialogFooter>
           <Button
             onClick={() => {
+              if (!conectado) {
+                toast.error("Conecte o certificado digital antes de salvar a empresa.")
+                return
+              }
               const result = salvarCliente(state, { ...form, cnpj: digits(form.cnpj) }, true)
               if (result.error) {
                 toast.error(result.error)
                 return
               }
               setState(() => result.state)
+              setSenhaCertificado("")
               toast.success(result.aviso || "Empresa cadastrada.")
               onOpenChange(false)
-              setForm(clienteVazio())
             }}
           >
             Salvar empresa

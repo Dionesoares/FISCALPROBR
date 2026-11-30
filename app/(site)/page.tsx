@@ -24,7 +24,7 @@ export default function HomePage() {
         <div className="mt-8">
           <Link
             href="/login"
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-[#2f6bff] px-5 text-sm font-semibold text-white hover:bg-[#2458d6]"
+            className="inline-flex h-11 items-center gap-2 rounded-full border border-card-line bg-[#2f6bff] px-5 text-sm font-semibold text-white hover:bg-[#2458d6]"
           >
             Entrar no painel
             <ArrowRight className="size-4" />

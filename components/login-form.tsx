@@ -69,7 +69,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={!ready || enviando}
-        className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-xl bg-[#2f6bff] text-sm font-semibold text-white hover:bg-[#2458d6] disabled:opacity-60"
+        className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-xl border border-card-line bg-[#2f6bff] text-sm font-semibold text-white hover:bg-[#2458d6] disabled:opacity-60"
       >
         Entrar
       </button>

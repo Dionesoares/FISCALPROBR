@@ -33,7 +33,7 @@ export default function ConfigLayout({ children }: { children: React.ReactNode }
       )}
       <nav className="flex flex-wrap gap-1 rounded-xl bg-muted/70 p-1.5">
         {links.map(([href, label]) => (
-          <Link key={href} href={href} className={cn("rounded-lg px-3 py-1.5 text-[12px] font-medium", pathname === href ? "bg-card text-primary shadow-sm" : "text-muted-foreground")}>{label}</Link>
+          <Link key={href} href={href} className={cn("rounded-lg border border-card-line px-3 py-1.5 text-[12px] font-medium", pathname === href ? "bg-card text-primary shadow-sm" : "text-muted-foreground")}>{label}</Link>
         ))}
       </nav>
       {children}

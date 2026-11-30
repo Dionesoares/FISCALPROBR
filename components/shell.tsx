@@ -140,7 +140,7 @@ function Nav({
               <button
                 type="button"
                 onClick={() => setOpen((current) => (current.includes(group.id) ? current.filter((id) => id !== group.id) : [...current, group.id]))}
-                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
+                className="flex w-full items-center gap-2.5 rounded-lg border border-card-line px-2.5 py-2 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
               >
                 <Icon className="size-4 text-slate-500" />
                 <span className="flex-1 text-left">{group.label}</span>
@@ -157,7 +157,7 @@ function Nav({
                         href={item.href}
                         onClick={onNavigate}
                         className={cn(
-                          "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px]",
+                          "flex items-center gap-2 rounded-lg border border-card-line px-2.5 py-1.5 text-[13px]",
                           on ? "bg-[#e8f1ff] font-semibold text-[#2f6bff]" : "text-slate-500 hover:bg-slate-50 hover:text-slate-800",
                         )}
                       >
@@ -176,7 +176,7 @@ function Nav({
         <button
           type="button"
           onClick={onSair}
-          className="m-3 flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium text-slate-600 hover:bg-slate-50"
+          className="m-3 flex items-center gap-2 rounded-lg border border-card-line px-2.5 py-2 text-[13px] font-medium text-slate-600 hover:bg-slate-50"
         >
           <LogOut className="size-4" />
           Sair
@@ -240,7 +240,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => setEmpresasOpen((value) => !value)}
-                  className="flex h-11 items-center gap-2 rounded-full border border-slate-200 bg-white px-2 pr-3 text-left"
+                  className="flex h-11 items-center gap-2 rounded-full border border-card-line bg-white px-2 pr-3 text-left"
                 >
                   <span className="flex size-8 items-center justify-center rounded-full bg-[#e8f1ff] text-[#2f6bff]">
                     <Building2 className="size-4" />
@@ -252,10 +252,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   <ChevronDown className="size-3.5 text-slate-400" />
                 </button>
                 {empresasOpen && (
-                  <div className="absolute left-0 z-30 mt-1 w-64 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
+                  <div className="absolute left-0 z-30 mt-1 w-64 rounded-xl border border-card-line bg-white p-1 shadow-lg">
                     <button
                       type="button"
-                      className="block w-full rounded-lg px-3 py-2 text-left text-[13px] hover:bg-slate-50"
+                      className="block w-full rounded-lg border border-card-line px-3 py-2 text-left text-[13px] hover:bg-slate-50"
                       onClick={() => {
                         setState((current) => ({ ...current, empresaId: "" }))
                         setEmpresasOpen(false)
@@ -267,7 +267,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                       <button
                         key={item.id}
                         type="button"
-                        className="block w-full rounded-lg px-3 py-2 text-left text-[13px] hover:bg-slate-50"
+                        className="block w-full rounded-lg border border-card-line px-3 py-2 text-left text-[13px] hover:bg-slate-50"
                         onClick={() => {
                           setState((current) => ({ ...current, empresaId: item.id }))
                           setEmpresasOpen(false)
@@ -280,7 +280,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 )}
               </div>
             ) : (
-              <div className="flex h-11 items-center gap-2 rounded-full border border-slate-200 bg-white px-2 pr-3">
+              <div className="flex h-11 items-center gap-2 rounded-full border border-card-line bg-white px-2 pr-3">
                 <span className="flex size-8 items-center justify-center rounded-full bg-[#e8f1ff] text-[#2f6bff]">
                   <Building2 className="size-4" />
                 </span>
@@ -296,7 +296,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setNovaEmpresa(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-card-line bg-white px-3 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
               >
                 <Building2 className="size-3.5" />
                 Cadastrar empresa
@@ -304,7 +304,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             )}
             <Link
               href="/emitir-nfse"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#2f6bff] px-3 text-[13px] font-semibold text-white hover:bg-[#2458d6]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-card-line bg-[#2f6bff] px-3 text-[13px] font-semibold text-white hover:bg-[#2458d6]"
             >
               <Plus className="size-3.5" />
               Nova NFS-e
@@ -317,7 +317,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               type="button"
               aria-label="Atualizar"
               onClick={() => toast.success("Painel atualizado.")}
-              className="inline-flex size-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              className="inline-flex size-9 items-center justify-center rounded-full border border-card-line bg-white text-slate-600 hover:bg-slate-50"
             >
               <RefreshCw className="size-4" />
             </button>
@@ -328,7 +328,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => undefined)
                 else document.exitFullscreen().catch(() => undefined)
               }}
-              className="hidden size-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 sm:inline-flex"
+              className="hidden size-9 items-center justify-center rounded-full border border-card-line bg-white text-slate-600 hover:bg-slate-50 sm:inline-flex"
             >
               <Maximize2 className="size-4" />
             </button>
@@ -337,17 +337,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 type="button"
                 aria-label="Conta"
                 onClick={() => setContaOpen((value) => !value)}
-                className="inline-flex size-9 items-center justify-center rounded-full bg-[#2f6bff] text-[12px] font-bold text-white"
+                className="inline-flex size-9 items-center justify-center rounded-full border border-card-line bg-[#2f6bff] text-[12px] font-bold text-white"
               >
                 {initials(user.nome)}
               </button>
               {contaOpen && (
-                <div className="absolute right-0 z-30 mt-1 w-52 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
+                <div className="absolute right-0 z-30 mt-1 w-52 rounded-xl border border-card-line bg-white p-1 shadow-lg">
                   <div className="px-3 py-2">
                     <div className="text-[13px] font-semibold">{user.nome}</div>
                     <div className="text-[11px] text-slate-400">{user.role === "admin" ? "Administrador contador" : "Cliente"}</div>
                   </div>
-                  <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] hover:bg-slate-50" onClick={sair}>
+                  <button type="button" className="flex w-full items-center gap-2 rounded-lg border border-card-line px-3 py-2 text-left text-[13px] hover:bg-slate-50" onClick={sair}>
                     <LogOut className="size-3.5" /> Sair
                   </button>
                 </div>
@@ -372,7 +372,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             type="button"
             aria-label="Ajuda"
             onClick={() => setAjuda(true)}
-            className="fixed bottom-5 right-5 z-40 inline-flex size-12 items-center justify-center rounded-full bg-[#2f6bff] text-white shadow-lg hover:bg-[#2458d6]"
+            className="fixed bottom-5 right-5 z-40 inline-flex size-12 items-center justify-center rounded-full border border-card-line bg-[#2f6bff] text-white shadow-lg hover:bg-[#2458d6]"
           >
             <CircleHelp className="size-6" />
           </button>
@@ -383,7 +383,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 <p className="mt-2 text-[13.5px] leading-relaxed text-slate-500">
                   Neste painel você acompanha as NFS-e da sua empresa, emite uma nota nova e consulta o certificado em Minha empresa.
                 </p>
-                <button type="button" className="mt-4 h-10 rounded-full bg-[#2f6bff] px-4 text-sm font-semibold text-white" onClick={() => setAjuda(false)}>
+                <button type="button" className="mt-4 h-10 rounded-full border border-card-line bg-[#2f6bff] px-4 text-sm font-semibold text-white" onClick={() => setAjuda(false)}>
                   Fechar
                 </button>
               </div>

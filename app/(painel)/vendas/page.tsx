@@ -44,7 +44,7 @@ export default function VendasPage() {
       <section className="overflow-hidden rounded-xl border border-card-line bg-card">
         <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
           {tipos.map((item) => (
-            <button key={item} type="button" onClick={() => setTipo(item)} className={`rounded-md px-2.5 py-1.5 text-[12px] ${tipo === item ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>
+            <button key={item} type="button" onClick={() => setTipo(item)} className={`rounded-md border border-card-line px-2.5 py-1.5 text-[12px] ${tipo === item ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}>
               {item}
             </button>
           ))}
@@ -102,8 +102,8 @@ export default function VendasPage() {
                     <td className="px-2 py-2 capitalize">{nota.situacao}</td>
                     <td className="px-2 py-2 text-right font-semibold">{money(nota.valor)}</td>
                     <td className="px-2 py-2">
-                      <button type="button" className="mr-2 text-primary" onClick={() => baixarDanfse(nota)}>PDF</button>
-                      <button type="button" className="text-primary" onClick={() => { if (!baixarXml(nota)) toast.error("XML ainda não disponível.") }}>XML</button>
+                      <button type="button" className="mr-2 rounded-md border border-card-line px-2 py-0.5 text-primary" onClick={() => baixarDanfse(nota)}>PDF</button>
+                      <button type="button" className="rounded-md border border-card-line px-2 py-0.5 text-primary" onClick={() => { if (!baixarXml(nota)) toast.error("XML ainda não disponível.") }}>XML</button>
                     </td>
                   </tr>
                 ))}

@@ -80,7 +80,7 @@ export default function PrecosPage() {
             </ul>
             <Link
               href="/register"
-              className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#2f6bff] text-sm font-semibold text-white hover:bg-[#2458d6]"
+              className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-card-line bg-[#2f6bff] text-sm font-semibold text-white hover:bg-[#2458d6]"
             >
               <CreditCard className="size-4" />
               Assinar

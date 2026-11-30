@@ -34,7 +34,7 @@ export function SiteHeader() {
               key={link.href}
               href={link.href}
               className={cn(
-                "text-[14px] font-medium text-slate-500 transition hover:text-slate-900",
+                "rounded-full border border-card-line px-3 py-1.5 text-[14px] font-medium text-slate-500 transition hover:text-slate-900",
                 pathname === link.href && "text-slate-900",
               )}
             >
@@ -46,13 +46,13 @@ export function SiteHeader() {
         <div className="hidden items-center gap-2 md:flex">
           <Link
             href="/login"
-            className="inline-flex h-9 items-center rounded-full border border-slate-200 bg-white px-4 text-[13.5px] font-semibold text-slate-800 hover:bg-slate-50"
+            className="inline-flex h-9 items-center rounded-full border border-card-line bg-white px-4 text-[13.5px] font-semibold text-slate-800 hover:bg-slate-50"
           >
             Entrar
           </Link>
           <Link
             href="/precos"
-            className="inline-flex h-9 items-center rounded-full bg-[#2f6bff] px-4 text-[13.5px] font-semibold text-white hover:bg-[#2458d6]"
+            className="inline-flex h-9 items-center rounded-full border border-card-line bg-[#2f6bff] px-4 text-[13.5px] font-semibold text-white hover:bg-[#2458d6]"
           >
             Ver planos
           </Link>
@@ -60,7 +60,7 @@ export function SiteHeader() {
 
         <button
           type="button"
-          className="inline-flex size-9 items-center justify-center rounded-full border border-slate-200 text-slate-700 md:hidden"
+          className="inline-flex size-9 items-center justify-center rounded-full border border-card-line text-slate-700 md:hidden"
           aria-label={open ? "Fechar menu" : "Abrir menu"}
           onClick={() => setOpen((value) => !value)}
         >
@@ -77,7 +77,7 @@ export function SiteHeader() {
                 href={link.href}
                 onClick={() => setOpen(false)}
                 className={cn(
-                  "rounded-lg px-2 py-2.5 text-[15px] font-medium text-slate-600",
+                  "rounded-lg border border-card-line px-2 py-2.5 text-[15px] font-medium text-slate-600",
                   pathname === link.href && "bg-slate-50 text-slate-950",
                 )}
               >
@@ -89,14 +89,14 @@ export function SiteHeader() {
             <Link
               href="/login"
               onClick={() => setOpen(false)}
-              className="inline-flex h-10 flex-1 items-center justify-center rounded-full border border-slate-200 text-sm font-semibold"
+              className="inline-flex h-10 flex-1 items-center justify-center rounded-full border border-card-line text-sm font-semibold"
             >
               Entrar
             </Link>
             <Link
               href="/precos"
               onClick={() => setOpen(false)}
-              className="inline-flex h-10 flex-1 items-center justify-center rounded-full bg-[#2f6bff] text-sm font-semibold text-white"
+              className="inline-flex h-10 flex-1 items-center justify-center rounded-full border border-card-line bg-[#2f6bff] text-sm font-semibold text-white"
             >
               Ver planos
             </Link>

@@ -45,13 +45,13 @@ export default function QuemSomosPage() {
       <div className="mt-8 flex flex-wrap gap-3">
         <Link
           href="/servicos"
-          className="inline-flex h-11 items-center rounded-full bg-[#2f6bff] px-5 text-sm font-semibold text-white hover:bg-[#2458d6]"
+          className="inline-flex h-11 items-center rounded-full border border-card-line bg-[#2f6bff] px-5 text-sm font-semibold text-white hover:bg-[#2458d6]"
         >
           Ver serviços
         </Link>
         <Link
           href="/precos"
-          className="inline-flex h-11 items-center rounded-full border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+          className="inline-flex h-11 items-center rounded-full border border-card-line bg-white px-5 text-sm font-semibold text-slate-800 hover:bg-slate-50"
         >
           Ver planos
         </Link>

@@ -41,8 +41,8 @@ export default function ClientesPage() {
       </div>
       {admin && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={`rounded-full px-3 py-1 text-[12px] ${!arquivados ? "bg-primary text-primary-foreground" : "bg-muted"}`} onClick={() => setArquivados(false)}>Ativos ({state.clientes.filter((item) => !item.arquivado).length})</button>
-          <button type="button" className={`rounded-full px-3 py-1 text-[12px] ${arquivados ? "bg-primary text-primary-foreground" : "bg-muted"}`} onClick={() => setArquivados(true)}>Arquivados ({state.clientes.filter((item) => item.arquivado).length})</button>
+          <button type="button" className={`rounded-full border border-card-line px-3 py-1 text-[12px] ${!arquivados ? "bg-primary text-primary-foreground" : "bg-muted"}`} onClick={() => setArquivados(false)}>Ativos ({state.clientes.filter((item) => !item.arquivado).length})</button>
+          <button type="button" className={`rounded-full border border-card-line px-3 py-1 text-[12px] ${arquivados ? "bg-primary text-primary-foreground" : "bg-muted"}`} onClick={() => setArquivados(true)}>Arquivados ({state.clientes.filter((item) => item.arquivado).length})</button>
           <input className={`${controlClass} w-64`} placeholder="Buscar empresa" value={busca} onChange={(event) => setBusca(event.target.value)} />
         </div>
       )}

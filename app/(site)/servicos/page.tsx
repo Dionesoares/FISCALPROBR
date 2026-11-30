@@ -62,7 +62,7 @@ export default function ServicosPage() {
       <div className="mt-10">
         <Link
           href="/login"
-          className="inline-flex h-11 items-center rounded-full bg-[#2f6bff] px-5 text-sm font-semibold text-white hover:bg-[#2458d6]"
+          className="inline-flex h-11 items-center rounded-full border border-card-line bg-[#2f6bff] px-5 text-sm font-semibold text-white hover:bg-[#2458d6]"
         >
           Entrar no painel
         </Link>

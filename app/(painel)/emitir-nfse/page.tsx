@@ -169,7 +169,7 @@ export default function EmitirPage() {
       <section className="rounded-xl border border-card-line bg-card p-4">
         <div className="mb-4 flex gap-2 text-[12px]">
           {["Emitente", "Tomador", "Serviço", "Revisão"].map((label, index) => (
-            <button key={label} type="button" onClick={() => setStep(index)} className={`rounded-full px-3 py-1 ${step === index ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+            <button key={label} type="button" onClick={() => setStep(index)} className={`rounded-full border border-card-line px-3 py-1 ${step === index ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
               {index + 1}. {label}
             </button>
           ))}
@@ -222,7 +222,7 @@ export default function EmitirPage() {
                   <button
                     key={servico.codigo}
                     type="button"
-                    className="block w-full px-2 py-1.5 text-left text-[12px] hover:bg-muted"
+                    className="block w-full border-b border-card-line px-2 py-1.5 text-left text-[12px] last:border-b-0 hover:bg-muted"
                     onClick={() => {
                       set("servico", servico.descricao)
                       set("codigo", servico.codigo)

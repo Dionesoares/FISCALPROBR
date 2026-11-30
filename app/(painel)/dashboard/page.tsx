@@ -42,7 +42,7 @@ export default function DashboardPage() {
         <select
           value={periodo}
           onChange={(event) => setPeriodo(event.target.value as Periodo)}
-          className="h-10 rounded-xl border border-[#d7e4f7] bg-white px-3 text-[13px] font-medium text-slate-800"
+          className="h-10 rounded-xl border border-card-line bg-white px-3 text-[13px] font-medium text-slate-800"
           aria-label="Período"
         >
           <option value="mes">Este mês</option>
@@ -53,7 +53,7 @@ export default function DashboardPage() {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {userAdmin && (
-          <label className="inline-flex h-11 items-center gap-2 rounded-full border border-[#d7e4f7] bg-white py-1 pl-1.5 pr-3 text-slate-800">
+          <label className="inline-flex h-11 items-center gap-2 rounded-full border border-card-line bg-white py-1 pl-1.5 pr-3 text-slate-800">
             <span className="flex size-8 items-center justify-center rounded-full bg-[#e8f1ff] text-[#2f6bff]">
               <Building2 className="size-4" />
             </span>
@@ -76,7 +76,7 @@ export default function DashboardPage() {
           </label>
         )}
         {!userAdmin && empresa && (
-          <div className="inline-flex h-11 items-center gap-2 rounded-full border border-[#d7e4f7] bg-white py-1 pl-1.5 pr-3">
+          <div className="inline-flex h-11 items-center gap-2 rounded-full border border-card-line bg-white py-1 pl-1.5 pr-3">
             <span className="flex size-8 items-center justify-center rounded-full bg-[#e8f1ff] text-[#2f6bff]">
               <Building2 className="size-4" />
             </span>
@@ -90,7 +90,7 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={() => setEmpresaOpen(true)}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#d7e4f7] bg-white px-3 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-card-line bg-white px-3 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
           >
             <Building2 className="size-3.5" />
             Cadastrar empresa
@@ -98,7 +98,7 @@ export default function DashboardPage() {
         )}
         <Link
           href="/emitir-nfse"
-          className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#2f6bff] px-3.5 text-[13px] font-semibold text-white hover:bg-[#2458d6]"
+          className="inline-flex h-10 items-center gap-1.5 rounded-full border border-card-line bg-[#2f6bff] px-3.5 text-[13px] font-semibold text-white hover:bg-[#2458d6]"
         >
           <Plus className="size-3.5" />
           Nova NFS-e
@@ -106,7 +106,7 @@ export default function DashboardPage() {
         <button
           type="button"
           onClick={() => setLoteOpen(true)}
-          className="inline-flex h-10 items-center rounded-full border border-[#d7e4f7] bg-white px-3.5 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
+          className="inline-flex h-10 items-center rounded-full border border-card-line bg-white px-3.5 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
         >
           {userAdmin ? "Gerar notas em grupo" : "Notas em grupo"}
         </button>
@@ -217,7 +217,7 @@ function Lote({
           {validas.map((item, index) => (
             <li key={`${item.tomador}-${index}`} className="flex items-center justify-between rounded-md bg-muted/50 px-2 py-1">
               <span>{item.tipo} · {item.tomador} · {money(parseMoney(item.valor))}</span>
-              <button type="button" className="text-destructive" onClick={() => setLinhas((current) => current.filter((_, itemIndex) => itemIndex !== index))}>Remover</button>
+              <button type="button" className="rounded-md border border-card-line px-2 py-0.5 text-destructive" onClick={() => setLinhas((current) => current.filter((_, itemIndex) => itemIndex !== index))}>Remover</button>
             </li>
           ))}
         </ul>

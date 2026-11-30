@@ -73,7 +73,7 @@ export default function LoginPage() {
             onClick={() => setPerfil("cliente")}
             className={cn(
               "rounded-xl border px-3 py-3 text-left",
-              cliente ? "border-[#2f6bff] bg-[#f3f7ff]" : "border-slate-200 bg-white",
+              cliente ? "border-[#2f6bff] bg-[#f3f7ff]" : "border-card-line bg-white",
             )}
           >
             <UserRound className={cn("size-4", cliente ? "text-[#2f6bff]" : "text-slate-400")} />
@@ -85,7 +85,7 @@ export default function LoginPage() {
             onClick={() => setPerfil("admin")}
             className={cn(
               "rounded-xl border px-3 py-3 text-left",
-              !cliente ? "border-[#2f6bff] bg-[#f3f7ff]" : "border-slate-200 bg-white",
+              !cliente ? "border-[#2f6bff] bg-[#f3f7ff]" : "border-card-line bg-white",
             )}
           >
             <Building2 className={cn("size-4", !cliente ? "text-[#2f6bff]" : "text-slate-400")} />
@@ -136,7 +136,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={!ready || enviando}
-            className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-lg bg-[#2f6bff] text-[14.5px] font-semibold text-white hover:bg-[#2458d6] disabled:opacity-60"
+            className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-lg border border-card-line bg-[#2f6bff] text-[14.5px] font-semibold text-white hover:bg-[#2458d6] disabled:opacity-60"
           >
             {cliente ? "Entrar como cliente" : "Entrar como administrador"}
           </button>
@@ -151,7 +151,7 @@ export default function LoginPage() {
         <button
           type="button"
           onClick={() => toast.message("O acesso com Google não está disponível nesta cópia.")}
-          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white text-[14px] font-semibold text-slate-800 hover:bg-slate-50"
+          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-card-line bg-white text-[14px] font-semibold text-slate-800 hover:bg-slate-50"
         >
           <GoogleMark />
           Continuar com Google

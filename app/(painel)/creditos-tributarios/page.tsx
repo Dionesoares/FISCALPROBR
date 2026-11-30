@@ -71,7 +71,7 @@ export default function CreditosPage() {
             {state.declaracoes.filter((item) => !email || item.cliente_email === email).map((item) => (
               <li key={item.id} className="flex items-center justify-between gap-2">
                 <span>{item.tipo} · {monthLabel(item.competencia)} · apurado {money(item.valor_apurado)} · pago {money(item.valor_pago)}</span>
-                <button type="button" className="text-[12px] text-destructive" onClick={() => setState((current) => ({ ...current, declaracoes: current.declaracoes.filter((row) => row.id !== item.id) }))}>Excluir</button>
+                <button type="button" className="rounded-md border border-card-line px-2 py-0.5 text-[12px] text-destructive" onClick={() => setState((current) => ({ ...current, declaracoes: current.declaracoes.filter((row) => row.id !== item.id) }))}>Excluir</button>
               </li>
             ))}
           </ul>

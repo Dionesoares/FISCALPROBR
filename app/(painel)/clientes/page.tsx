@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { controlClass, EmptyState, Field } from "@/components/bits"
 import { abrirCertificado } from "@/lib/certificado"
+import { guardarCertificado } from "@/lib/certificado-sessao"
 import { EMISSOR_CERTIFICADO_URL } from "@/lib/nfse-nacional"
 import { clienteVazio, currentUser, salvarCliente } from "@/lib/domain"
 import { dateBR, digits, formatCnpj, money } from "@/lib/format"
@@ -181,7 +182,8 @@ export default function ClientesPage() {
                       const empresa = editando
                       const janela = window.open("", "_blank")
                       void abrirCertificado(arquivo, senhaCertificado)
-                        .then((aberto) => {
+                        .then(async (aberto) => {
+                          await guardarCertificado(empresa.cnpj, arquivo, senhaCertificado)
                           setEditando({ ...empresa, certificado_nome: arquivo.name, certificado_validade: aberto.validade })
                           setArquivo(null)
                           setSenhaCertificado("")

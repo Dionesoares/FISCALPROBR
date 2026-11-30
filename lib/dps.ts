@@ -1,0 +1,88 @@
+import { digits } from "@/lib/format"
+
+export type PedidoDps = {
+  numero: string
+  cnpj: string
+  im: string
+  regime: "simples" | "presumido" | "real"
+  semTomador: boolean
+  tomador: string
+  documento: string
+  email: string
+  telefone: string
+  cep: string
+  logradouro: string
+  numeroEndereco: string
+  bairro: string
+  descricao: string
+  codigo: string
+  nbs: string
+  valor: number
+  iss: number
+  issTributacao: string
+  issRetencao: string
+  ibs: boolean
+  cstIbs: string
+  classificacao: string
+  cLocEmi: string
+  cMunToma: string
+  dhEmi: string
+}
+
+function xml(valor: unknown) {
+  return String(valor ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+}
+
+function codigoServico(valor: string) {
+  const numeros = digits(valor)
+  if (numeros.length !== 6) throw new Error("O código de tributação nacional precisa ter 6 dígitos.")
+  return numeros
+}
+
+export function idDps(cLocEmi: string, cnpj: string, numero: string) {
+  const municipio = digits(cLocEmi).padStart(7, "0").slice(-7)
+  const inscricao = digits(cnpj).padStart(14, "0").slice(-14)
+  const serie = "00001"
+  const nDps = digits(numero).replace(/^0+/, "") || "1"
+  if (!/^[1-9][0-9]{0,14}$/.test(nDps)) throw new Error("O número da DPS é inválido.")
+  const id = `DPS${municipio}2${inscricao}${serie}${nDps.padStart(15, "0")}`
+  if (!/^DPS[0-9]{42}$/.test(id)) throw new Error("Não foi possível montar o identificador da DPS.")
+  return { id, serie, nDps }
+}
+
+export function montarDps(pedido: PedidoDps) {
+  const { id, serie, nDps } = idDps(pedido.cLocEmi, pedido.cnpj, pedido.numero)
+  const cnpj = digits(pedido.cnpj)
+  const im = digits(pedido.im)
+  const optante = pedido.regime === "simples"
+  const tribIssqn = pedido.issTributacao === "3" || pedido.issTributacao === "4" ? pedido.issTributacao : "1"
+  const retencao = pedido.issRetencao === "2" || pedido.issRetencao === "3" ? pedido.issRetencao : "1"
+  const nbs = digits(pedido.nbs)
+  const competencia = pedido.dhEmi.slice(0, 10)
+  const toma = pedido.semTomador ? "" : tomadorXml(pedido)
+  const ibs = pedido.ibs ? ibsXml(pedido) : ""
+  const aliquota = !optante && tribIssqn === "1" ? `<pAliq>${pedido.iss.toFixed(2)}</pAliq>` : ""
+
+  const corpo = `<DPS xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.01"><infDPS Id="${id}"><tpAmb>1</tpAmb><dhEmi>${xml(pedido.dhEmi)}</dhEmi><verAplic>FISCALPROBR</verAplic><serie>${serie}</serie><nDPS>${nDps}</nDPS><dCompet>${competencia}</dCompet><tpEmit>1</tpEmit><cLocEmi>${digits(pedido.cLocEmi)}</cLocEmi><prest><CNPJ>${cnpj}</CNPJ>${im ? `<IM>${xml(im)}</IM>` : ""}<regTrib><opSimpNac>${optante ? "3" : "1"}</opSimpNac>${optante ? "<regApTribSN>1</regApTribSN>" : ""}<regEspTrib>0</regEspTrib></regTrib></prest>${toma}<serv><locPrest><cLocPrestacao>${digits(pedido.cLocEmi)}</cLocPrestacao></locPrest><cServ><cTribNac>${codigoServico(pedido.codigo)}</cTribNac>${nbs.length === 9 ? `<cNBS>${nbs}</cNBS>` : ""}<xDescServ>${xml(pedido.descricao.slice(0, 2000))}</xDescServ></cServ></serv><valores><vServPrest><vServ>${pedido.valor.toFixed(2)}</vServ></vServPrest><trib><tribMun><tribISSQN>${tribIssqn}</tribISSQN><tpRetISSQN>${retencao}</tpRetISSQN>${aliquota}</tribMun><totTrib><indTotTrib>0</indTotTrib></totTrib></trib></valores>${ibs}</infDPS></DPS>`
+  return { xml: corpo, id }
+}
+
+function tomadorXml(pedido: PedidoDps) {
+  const documento = digits(pedido.documento)
+  const identificacao = documento.length === 14 ? `<CNPJ>${documento}</CNPJ>` : `<CPF>${documento}</CPF>`
+  const telefone = digits(pedido.telefone)
+  const email = pedido.email.trim()
+  return `<toma>${identificacao}<xNome>${xml(pedido.tomador.slice(0, 300))}</xNome>${telefone ? `<fone>${xml(telefone)}</fone>` : ""}${email ? `<email>${xml(email)}</email>` : ""}<end><endNac><cMun>${digits(pedido.cMunToma)}</cMun><CEP>${digits(pedido.cep)}</CEP></endNac><xLgr>${xml(pedido.logradouro.slice(0, 255))}</xLgr><nro>${xml(pedido.numeroEndereco.slice(0, 60) || "S/N")}</nro><xBairro>${xml(pedido.bairro.slice(0, 60) || "Centro")}</xBairro></end></toma>`
+}
+
+function ibsXml(pedido: PedidoDps) {
+  const cst = digits(pedido.cstIbs).padStart(3, "0").slice(-3)
+  const classe = digits(pedido.classificacao).padStart(6, "0").slice(-6)
+  const consumidor = pedido.semTomador || digits(pedido.documento).length === 11 ? "1" : "0"
+  const indicador = pedido.semTomador ? "050101" : "100301"
+  return `<IBSCBS><finNFSe>0</finNFSe><indFinal>${consumidor}</indFinal><cIndOp>${indicador}</cIndOp><indDest>0</indDest><valores><trib><gIBSCBS><CST>${cst}</CST><cClassTrib>${classe}</cClassTrib></gIBSCBS></trib></valores></IBSCBS>`
+}

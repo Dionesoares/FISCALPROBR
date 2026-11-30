@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field } from "@/components/bits"
 import { abrirCertificado } from "@/lib/certificado"
+import { guardarCertificado } from "@/lib/certificado-sessao"
 import { EMISSOR_CERTIFICADO_URL } from "@/lib/nfse-nacional"
 import { clienteVazio, salvarCliente } from "@/lib/domain"
 import { dateBR, digits } from "@/lib/format"
@@ -76,6 +77,7 @@ export function NovaEmpresa({ open, onOpenChange }: { open: boolean; onOpenChang
     const janela = window.open("", "_blank")
     try {
       const aberto = await abrirCertificado(arquivo, senhaCertificado)
+      await guardarCertificado(form.cnpj, arquivo, senhaCertificado)
       setForm((current) => ({ ...current, certificado_nome: arquivo.name, certificado_validade: aberto.validade }))
       setConectado(`${aberto.titular} · válido até ${dateBR(aberto.validade)}`)
       setSenhaCertificado("")

@@ -6,7 +6,8 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { controlClass, Field } from "@/components/bits"
 import { buscarServicos } from "@/lib/catalog"
-import { criarNota, currentUser, empresaEmFoco } from "@/lib/domain"
+import { certificadoDaEmpresa, guardarCertificado } from "@/lib/certificado-sessao"
+import { criarNota, currentUser, empresaEmFoco, proximoNumero } from "@/lib/domain"
 import { dateBR, digits, formatDoc, money, todayISO } from "@/lib/format"
 import { useStore } from "@/lib/store"
 
@@ -79,6 +80,9 @@ export default function EmitirPage() {
   const [empresaId, setEmpresaId] = useState(empresa?.id || empresas[0]?.id || "")
   const emitente = state.clientes.find((item) => item.id === empresaId) || null
   const [step, setStep] = useState(0)
+  const [arquivo, setArquivo] = useState<File | null>(null)
+  const [senhaCertificado, setSenhaCertificado] = useState("")
+  const [enviando, setEnviando] = useState(false)
   const [form, setForm] = useState<Form>(inicial)
   const [busca, setBusca] = useState("")
   const servicos = useMemo(() => buscarServicos(busca || form.servico).slice(0, 8), [busca, form.servico])
@@ -108,7 +112,7 @@ export default function EmitirPage() {
     }
   }
 
-  function emitir() {
+  async function emitir() {
     if (!emitente) {
       toast.error("Selecione a empresa que vai emitir a nota.")
       return
@@ -121,14 +125,74 @@ export default function EmitirPage() {
       toast.error("Informe a razão social e o CPF/CNPJ do tomador.")
       return
     }
+    if (!emitente.cidade || !emitente.uf) {
+      toast.error("Informe a cidade e a UF da empresa emitente.")
+      return
+    }
+    const guardado = certificadoDaEmpresa(emitente.cnpj)
+    const senha = senhaCertificado || guardado?.senha || ""
+    if (!arquivo && !guardado) {
+      toast.error("Selecione o certificado digital A1 da empresa.")
+      return
+    }
+    if (!senha) {
+      toast.error("Informe a senha de acesso do certificado.")
+      return
+    }
     const endereco = [form.logradouro, form.numero, form.complemento, form.bairro, form.municipio, form.uf, form.cep].filter(Boolean).join(", ")
-    const result = criarNota(state, {
+    const numero = proximoNumero(state, emitente.cnpj)
+    setEnviando(true)
+    try {
+      if (arquivo) await guardarCertificado(emitente.cnpj, arquivo, senha)
+      const certificado = arquivo ? await arquivoBase64(arquivo) : guardado?.base64 || ""
+      const resposta = await fetch("/api/nfse/emitir", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          certificado,
+          senha,
+          numero,
+          cnpj: emitente.cnpj,
+          im: emitente.im,
+          regime: emitente.regime,
+          cidade: emitente.cidade,
+          uf: emitente.uf,
+          semTomador: form.semTomador,
+          tomador: form.tomador,
+          documento: form.documento,
+          email: form.email,
+          telefone: form.telefone,
+          cep: form.cep,
+          logradouro: form.logradouro,
+          numeroEndereco: form.numero,
+          bairro: form.bairro,
+          municipio: form.municipio,
+          ufTomador: form.uf,
+          descricao: `${form.servico}${form.descricao ? ` · ${form.descricao}` : ""}`,
+          codigo: form.codigo,
+          nbs: form.nbs,
+          valor,
+          iss: Number(form.iss) || 0,
+          issTributacao: form.issTributacao,
+          issRetencao: form.issRetencao,
+          ibs: form.ibs,
+          cstIbs: form.cstIbs,
+          classificacao: form.classificacao,
+        }),
+      })
+      const dados = await resposta.json().catch(() => null)
+      if (!resposta.ok || !dados?.chave || !dados?.xml) {
+        toast.error(dados?.error || "O ambiente nacional não autorizou a NFS-e.")
+        return
+      }
+      const result = criarNota(state, {
       cliente_email: emitente.email,
       cliente_nome: emitente.razao_social,
       cliente_cnpj: emitente.cnpj,
       direcao: "saida",
       tipo: "NFS-e",
-      serie: "1",
+      serie: "00001",
+      numero,
       emissao: todayISO(),
       competencia: todayISO().slice(0, 7),
       emitente: emitente.razao_social,
@@ -155,13 +219,36 @@ export default function EmitirPage() {
       enviado_whatsapp: false,
       repetir_mensal: form.repetir,
     })
-    if (result.error || !result.state) {
-      toast.error(result.error || "Não foi possível registrar a nota.")
-      return
+      if (result.error || !result.state || !result.nota) {
+        toast.error(result.error || "Não foi possível registrar a nota.")
+        return
+      }
+      const autorizada = {
+        ...result.nota,
+        situacao: "autorizada" as const,
+        chave: String(dados.chave),
+        protocolo: String(dados.protocolo || dados.chave),
+        transmitida_em: new Date().toISOString(),
+        xml_conteudo: String(dados.xml),
+      }
+      setState(() => ({ ...result.state, notas: result.state.notas.map((nota) => (nota.id === autorizada.id ? autorizada : nota)) }))
+      setSenhaCertificado("")
+      toast.success(`NFS-e nº ${autorizada.numero} autorizada no ambiente nacional.`)
+      router.push("/notas-emitidas")
+    } catch {
+      toast.error("Não foi possível transmitir a NFS-e ao ambiente nacional.")
+    } finally {
+      setEnviando(false)
     }
-    setState(() => result.state)
-    toast.success(`NFS-e nº ${result.nota?.numero} registrada como pendente.`)
-    router.push("/notas-emitidas")
+  }
+
+  function arquivoBase64(file: File) {
+    return file.arrayBuffer().then((buffer) => {
+      const bytes = new Uint8Array(buffer)
+      let binario = ""
+      for (let indice = 0; indice < bytes.length; indice += 1) binario += String.fromCharCode(bytes[indice])
+      return btoa(binario)
+    })
   }
 
   return (
@@ -273,7 +360,17 @@ export default function EmitirPage() {
             <p><strong>Serviço:</strong> {form.servico || "Não informado"}</p>
             <p><strong>Valor:</strong> {money(valor)} · ISS {form.iss}%</p>
             <p><strong>Código:</strong> {form.codigo || "—"} · NBS {form.nbs || "—"}</p>
-            <p className="text-[12px] text-muted-foreground">A nota é registrada como pendente até a transmissão. Nesta cópia a transmissão não sai para o ambiente nacional.</p>
+            <p className="text-[12px] text-muted-foreground">Ao emitir, a DPS é assinada com o certificado digital e enviada ao ambiente nacional. O painel do Emissor Nacional não é aberto. A nota só fica autorizada quando a Receita Federal devolver a chave.</p>
+            <div className="rounded-xl border border-card-line bg-white p-3">
+              <p className="text-[12px] font-semibold text-slate-800">Certificado digital da empresa</p>
+              <p className="mt-1 text-[12px] text-slate-500">{emitente && certificadoDaEmpresa(emitente.cnpj) ? `Certificado desta sessão: ${certificadoDaEmpresa(emitente.cnpj)?.nome}` : "Selecione o arquivo A1 usado na conexão com a Receita Federal."}</p>
+              <label className="mt-2 flex h-11 items-center gap-2 rounded-lg border border-card-line bg-white px-2">
+                <span className="shrink-0 rounded-md border border-card-line px-2 py-1 text-[12px] font-semibold text-slate-800">Selecionar certificado</span>
+                <span className="truncate text-[12px] text-slate-500">{arquivo?.name || "Usar o certificado já conferido nesta sessão"}</span>
+                <input className="sr-only" type="file" accept=".pfx,.p12,application/x-pkcs12" onChange={(event) => setArquivo(event.target.files?.[0] || null)} />
+              </label>
+              <input className={`${controlClass} mt-2`} type="password" autoComplete="new-password" placeholder="Senha de acesso do certificado" value={senhaCertificado} onChange={(event) => setSenhaCertificado(event.target.value)} />
+            </div>
           </div>
         )}
         <div className="mt-5 flex justify-between">
@@ -281,7 +378,7 @@ export default function EmitirPage() {
           {step < 3 ? (
             <Button type="button" onClick={() => setStep((current) => current + 1)}>Continuar</Button>
           ) : (
-            <Button type="button" onClick={emitir}>Emitir NFS-e</Button>
+            <Button type="button" onClick={emitir} disabled={enviando}>{enviando ? "Emitindo no ambiente nacional..." : "Emitir NFS-e"}</Button>
           )}
         </div>
       </section>

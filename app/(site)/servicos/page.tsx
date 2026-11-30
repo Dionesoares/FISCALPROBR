@@ -11,7 +11,7 @@ const servicos = [
   {
     icon: FileText,
     title: "Emissão de NF-e, NFC-e e NFS-e",
-    text: "A nota nasce no painel da empresa, com tomador, serviço, valor e o PDF auxiliar. A transmissão desta cópia gera chave, protocolo e XML no próprio navegador.",
+    text: "A nota nasce no painel da empresa, com tomador, serviço e valor. Ao emitir, a DPS assinada segue ao ambiente nacional com o certificado digital da empresa.",
   },
   {
     icon: FileStack,

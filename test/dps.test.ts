@@ -1,0 +1,60 @@
+import assert from "node:assert/strict"
+import forge from "node-forge"
+import { idDps, montarDps } from "../lib/dps"
+import { abrirPfx, assinarDps } from "../lib/sefin"
+
+const identificador = idDps("1721000", "12345678000195", "1")
+assert.equal(identificador.id, "DPS172100021234567800019500001000000000000001")
+assert.equal(identificador.id.length, 45)
+
+const dps = montarDps({
+  numero: "1",
+  cnpj: "12345678000195",
+  im: "",
+  regime: "simples",
+  semTomador: true,
+  tomador: "",
+  documento: "",
+  email: "",
+  telefone: "",
+  cep: "",
+  logradouro: "",
+  numeroEndereco: "",
+  bairro: "",
+  descricao: "Análise e desenvolvimento de sistemas",
+  codigo: "010101",
+  nbs: "1.1501.10.00",
+  valor: 50,
+  iss: 2.01,
+  issTributacao: "1",
+  issRetencao: "1",
+  ibs: true,
+  cstIbs: "000",
+  classificacao: "000001",
+  cLocEmi: "1721000",
+  cMunToma: "1721000",
+  dhEmi: "2026-11-30T20:00:00-03:00",
+})
+assert.match(dps.xml, /<cTribNac>010101<\/cTribNac>/)
+assert.match(dps.xml, /<cNBS>115011000<\/cNBS>/)
+assert.doesNotMatch(dps.xml, /<toma>/)
+
+const keys = forge.pki.rsa.generateKeyPair(2048)
+const cert = forge.pki.createCertificate()
+cert.publicKey = keys.publicKey
+cert.serialNumber = "01"
+cert.validity.notBefore = new Date()
+cert.validity.notAfter = new Date(Date.now() + 86400000)
+const attrs = [{ name: "commonName", value: "Empresa Teste" }]
+cert.setSubject(attrs)
+cert.setIssuer(attrs)
+cert.sign(keys.privateKey, forge.md.sha256.create())
+const p12 = forge.pkcs12.toPkcs12Asn1(keys.privateKey, [cert], "senha-teste", { algorithm: "3des" })
+const der = forge.asn1.toDer(p12).getBytes()
+const aberto = abrirPfx(Buffer.from(der, "binary"), "senha-teste")
+const assinado = assinarDps(dps.xml, dps.id, aberto)
+assert.match(assinado, /<Signature xmlns="http:\/\/www.w3.org\/2000\/09\/xmldsig#">/)
+assert.doesNotMatch(assinado, /<ds:Signature/)
+assert.match(assinado, new RegExp(`URI="#${dps.id}"`))
+
+console.log("dps ok")

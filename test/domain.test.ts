@@ -1,16 +1,17 @@
 import assert from "node:assert/strict"
 import { createSeed } from "../lib/seed"
-import { apurarCreditos, cancelarNota, criarNota, excluirNota, login, notasVisiveis, transmitir } from "../lib/domain"
+import { abrirSessao, apurarCreditos, cancelarNota, criarNota, excluirNota, login, notasVisiveis, transmitir } from "../lib/domain"
 
 const seed = createSeed()
-const admin = login(seed, "marina@escritorio.demo", "escritorio").state
-assert.equal(admin.sessionEmail, "marina@escritorio.demo")
+assert.equal(login(seed, "dione2010@gmail.com", "qualquer").error, "E-mail ou senha inválidos")
+const admin = abrirSessao(seed, "dione2010@gmail.com").state
+assert.equal(admin.sessionEmail, "dione2010@gmail.com")
 assert.equal(notasVisiveis(admin).length, seed.notas.length)
 
 const focada = { ...admin, empresaId: "cli-padaria" }
 assert.ok(notasVisiveis(focada).every((nota) => nota.cliente_email === "joao@padaria.demo"))
 
-const cliente = login(seed, "joao@padaria.demo", "cliente").state
+const cliente = abrirSessao(seed, "joao@padaria.demo").state
 assert.ok(notasVisiveis(cliente).every((nota) => nota.cliente_email === "joao@padaria.demo"))
 
 const criada = criarNota(focada, {

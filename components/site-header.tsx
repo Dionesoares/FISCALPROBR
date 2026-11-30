@@ -4,7 +4,6 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState } from "react"
 import { Menu, X } from "lucide-react"
-import { EntrarButton } from "@/components/login-form"
 import { cn } from "cn"
 
 const links = [
@@ -45,9 +44,12 @@ export function SiteHeader() {
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
-          <EntrarButton className="inline-flex h-9 items-center rounded-full border border-slate-200 bg-white px-4 text-[13.5px] font-semibold text-slate-800 hover:bg-slate-50">
+          <Link
+            href="/login"
+            className="inline-flex h-9 items-center rounded-full border border-slate-200 bg-white px-4 text-[13.5px] font-semibold text-slate-800 hover:bg-slate-50"
+          >
             Entrar
-          </EntrarButton>
+          </Link>
           <Link
             href="/precos"
             className="inline-flex h-9 items-center rounded-full bg-[#2f6bff] px-4 text-[13.5px] font-semibold text-white hover:bg-[#2458d6]"
@@ -84,9 +86,13 @@ export function SiteHeader() {
             ))}
           </nav>
           <div className="mt-2 flex gap-2">
-            <EntrarButton className="inline-flex h-10 flex-1 items-center justify-center rounded-full border border-slate-200 text-sm font-semibold">
+            <Link
+              href="/login"
+              onClick={() => setOpen(false)}
+              className="inline-flex h-10 flex-1 items-center justify-center rounded-full border border-slate-200 text-sm font-semibold"
+            >
               Entrar
-            </EntrarButton>
+            </Link>
             <Link
               href="/precos"
               onClick={() => setOpen(false)}

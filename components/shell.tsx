@@ -9,6 +9,7 @@ import {
   CreditCard,
   FileCheck2,
   FileText,
+  CircleHelp,
   House,
   LayoutGrid,
   ListChecks,
@@ -26,6 +27,7 @@ import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { NovaEmpresa } from "@/components/nova-empresa"
 import { currentUser, empresaEmFoco } from "@/lib/domain"
+import { formatCnpj } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import { cn } from "cn"
 
@@ -66,17 +68,14 @@ const clienteMenu: Group[] = [
     id: "nfse",
     label: "NFS-e",
     icon: FileText,
-    items: [
-      { href: "/emitir-nfse", label: "Emitir NFS-e", icon: FileText },
-      { href: "/notas-emitidas", label: "Notas emitidas", icon: FileCheck2 },
-    ],
+    items: [{ href: "/emitir-nfse", label: "Emitir NFS-e", icon: FileText }],
   },
   {
     id: "empresas",
     label: "Empresas",
     icon: Building2,
     items: [
-      { href: "/clientes", label: "Minha empresa", icon: Building2 },
+      { href: "/clientes", label: "Minha empresa", icon: Users },
       { href: "/configuracoes", label: "Configurações", icon: Settings },
     ],
   },
@@ -111,10 +110,12 @@ function Nav({
   role,
   pathname,
   onNavigate,
+  onSair,
 }: {
   role: "admin" | "cliente"
   pathname: string
   onNavigate?: () => void
+  onSair?: () => void
 }) {
   const groups = role === "admin" ? adminMenu : clienteMenu
   const [open, setOpen] = useState<string[]>(groups.map((group) => group.id))
@@ -168,6 +169,16 @@ function Nav({
           )
         })}
       </nav>
+      {role === "cliente" && (
+        <button
+          type="button"
+          onClick={onSair}
+          className="m-3 flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-medium text-slate-600 hover:bg-slate-50"
+        >
+          <LogOut className="size-4" />
+          Sair
+        </button>
+      )}
     </div>
   )
 }
@@ -180,6 +191,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [empresasOpen, setEmpresasOpen] = useState(false)
   const [contaOpen, setContaOpen] = useState(false)
   const [novaEmpresa, setNovaEmpresa] = useState(false)
+  const [ajuda, setAjuda] = useState(false)
   const user = currentUser(state)
   const empresa = empresaEmFoco(state)
   const [title, subtitle] = titleFor(pathname)
@@ -204,14 +216,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[#f4f6fb] text-slate-900">
       <aside className="fixed inset-y-0 left-0 z-30 hidden border-r-2 border-[#3b82f6] bg-white lg:block">
-        <Nav role={role} pathname={pathname} />
+        <Nav role={role} pathname={pathname} onSair={sair} />
       </aside>
       <Sheet open={mobile} onOpenChange={setMobile}>
         <SheetContent side="left" className="w-[260px] bg-white p-0">
           <SheetHeader className="sr-only">
             <SheetTitle>Menu</SheetTitle>
           </SheetHeader>
-          <Nav role={role} pathname={pathname} onNavigate={() => setMobile(false)} />
+          <Nav role={role} pathname={pathname} onNavigate={() => setMobile(false)} onSair={sair} />
         </SheetContent>
       </Sheet>
       <div className="lg:pl-[240px]">
@@ -270,8 +282,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   <Building2 className="size-4" />
                 </span>
                 <span className="leading-tight">
-                  <span className="block text-[13px] font-semibold">{empresa?.razao_social || "Empresa não vinculada"}</span>
-                  <span className="block text-[10px] text-slate-400">{empresa?.cidade || "fale com o escritório"}</span>
+                  <span className="block text-[13px] font-semibold">{empresa?.nome_fantasia || empresa?.razao_social || "Empresa não vinculada"}</span>
+                  <span className="block text-[10px] text-slate-400">{empresa ? formatCnpj(empresa.cnpj) : "fale com o escritório"}</span>
                 </span>
               </div>
             )}
@@ -362,6 +374,31 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       {role === "admin" && <NovaEmpresa open={novaEmpresa} onOpenChange={setNovaEmpresa} />}
+      {role === "cliente" && (
+        <>
+          <button
+            type="button"
+            aria-label="Ajuda"
+            onClick={() => setAjuda(true)}
+            className="fixed bottom-5 right-5 z-40 inline-flex size-12 items-center justify-center rounded-full bg-[#2f6bff] text-white shadow-lg hover:bg-[#2458d6]"
+          >
+            <CircleHelp className="size-6" />
+          </button>
+          {ajuda && (
+            <div className="fixed inset-0 z-50 grid place-items-center bg-slate-900/30 p-4" onClick={() => setAjuda(false)}>
+              <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl" onClick={(event) => event.stopPropagation()}>
+                <h2 className="font-heading text-lg font-bold">Ajuda</h2>
+                <p className="mt-2 text-[13.5px] leading-relaxed text-slate-500">
+                  Neste painel você acompanha as NFS-e da sua empresa, emite uma nota nova e consulta o certificado em Minha empresa.
+                </p>
+                <button type="button" className="mt-4 h-10 rounded-full bg-[#2f6bff] px-4 text-sm font-semibold text-white" onClick={() => setAjuda(false)}>
+                  Fechar
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
     </div>
   )
 }

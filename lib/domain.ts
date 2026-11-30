@@ -72,10 +72,16 @@ export function resumoDashboard(state: AppState, periodo: Periodo, today = new D
   }
 }
 
+export function abrirSessao(state: AppState, email: string): { state: AppState; error?: string } {
+  const user = state.users.find((item) => item.email.toLowerCase() === email.trim().toLowerCase())
+  if (!user) return { state, error: "Conta não encontrada" }
+  return { state: { ...state, sessionEmail: user.email, empresaId: user.role === "admin" ? "" : user.clienteId || "" } }
+}
+
 export function login(state: AppState, email: string, senha: string): { state: AppState; error?: string } {
   const user = state.users.find((item) => item.email.toLowerCase() === email.trim().toLowerCase())
-  if (!user || user.senha !== senha) return { state, error: "E-mail ou senha inválidos" }
-  return { state: { ...state, sessionEmail: user.email, empresaId: user.role === "admin" ? "" : user.clienteId || "" } }
+  if (!user || !user.senha || user.senha !== senha) return { state, error: "E-mail ou senha inválidos" }
+  return abrirSessao(state, user.email)
 }
 
 export function registrar(

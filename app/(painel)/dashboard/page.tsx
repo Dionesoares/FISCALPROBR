@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { controlClass } from "@/components/bits"
 import { NovaEmpresa } from "@/components/nova-empresa"
 import { criarNota, empresaEmFoco, resumoDashboard } from "@/lib/domain"
-import { money, parseMoney, todayISO } from "@/lib/format"
+import { formatCnpj, money, parseMoney, todayISO } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import type { Cliente, Periodo, TipoNota } from "@/lib/types"
 
@@ -23,7 +23,7 @@ export default function DashboardPage() {
   const userAdmin = state.users.find((user) => user.email === state.sessionEmail)?.role === "admin"
   const empresa = empresaEmFoco(state)
   const resumo = resumoDashboard(state, periodo)
-  const nome = empresa?.razao_social || (userAdmin ? "todas as empresas" : "sua empresa")
+  const nome = empresa ? (userAdmin ? empresa.razao_social : empresa.nome_fantasia || empresa.razao_social) : userAdmin ? "todas as empresas" : "sua empresa"
   const ativas = state.clientes.filter((item) => !item.arquivado)
   const cards = [
     { label: "NFS-e emitidas", value: String(resumo.quantidade), hint: "notas autorizadas", icon: FileText, tone: "bg-[#e8f1ff] text-[#2f6bff]" },
@@ -75,6 +75,17 @@ export default function DashboardPage() {
             </span>
           </label>
         )}
+        {!userAdmin && empresa && (
+          <div className="inline-flex h-11 items-center gap-2 rounded-full border border-[#d7e4f7] bg-white py-1 pl-1.5 pr-3">
+            <span className="flex size-8 items-center justify-center rounded-full bg-[#e8f1ff] text-[#2f6bff]">
+              <Building2 className="size-4" />
+            </span>
+            <span className="leading-tight">
+              <span className="block text-[13px] font-semibold text-slate-900">{empresa.nome_fantasia || empresa.razao_social}</span>
+              <span className="block text-[10px] text-slate-400">{formatCnpj(empresa.cnpj)}</span>
+            </span>
+          </div>
+        )}
         {userAdmin && (
           <button
             type="button"
@@ -92,15 +103,13 @@ export default function DashboardPage() {
           <Plus className="size-3.5" />
           Nova NFS-e
         </Link>
-        {userAdmin && (
-          <button
-            type="button"
-            onClick={() => setLoteOpen(true)}
-            className="inline-flex h-10 items-center rounded-full border border-[#d7e4f7] bg-white px-3.5 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
-          >
-            Gerar notas em grupo
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => setLoteOpen(true)}
+          className="inline-flex h-10 items-center rounded-full border border-[#d7e4f7] bg-white px-3.5 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
+        >
+          {userAdmin ? "Gerar notas em grupo" : "Notas em grupo"}
+        </button>
         <span className="inline-flex h-10 items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 text-[13px] font-semibold text-emerald-600">
           <span className="size-2 rounded-full bg-emerald-500" />
           Emissão online

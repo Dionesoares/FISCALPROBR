@@ -1,6 +1,6 @@
 import type { AppState } from "@/lib/types"
 
-export const STORAGE_KEY = "fiscalprobr-copia-v1"
+export const STORAGE_KEY = "fiscalprobr-copia-v2"
 
 export function createSeed(): AppState {
   return {
@@ -9,16 +9,16 @@ export function createSeed(): AppState {
     users: [
       {
         id: "user-admin",
-        nome: "Marina Alves",
-        email: "marina@escritorio.demo",
-        senha: "escritorio",
+        nome: "Dione",
+        email: "dione2010@gmail.com",
+        senha: "",
         role: "admin",
       },
       {
         id: "user-padaria",
         nome: "João Ribeiro",
         email: "joao@padaria.demo",
-        senha: "cliente",
+        senha: "",
         role: "cliente",
         clienteId: "cli-padaria",
       },

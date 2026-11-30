@@ -13,10 +13,11 @@ npm run dev
 
 O painel abre em [http://localhost:3847](http://localhost:3847).
 
-| Perfil | E-mail | Senha |
-| --- | --- | --- |
-| Administrador do escritório | marina@escritorio.demo | escritorio |
-| Cliente da padaria | joao@padaria.demo | cliente |
+| Perfil | E-mail |
+| --- | --- |
+| Administrador | dione2010@gmail.com |
+
+A senha do administrador fica só no servidor, na variável `ADMIN_PASSWORD`. Ela não entra no repositório.
 
 Os dados ficam no `localStorage` do navegador. O botão **Restaurar** no topo volta à demonstração inicial.
 

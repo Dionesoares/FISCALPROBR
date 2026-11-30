@@ -11,8 +11,8 @@ export default function LoginPage() {
           <img src="/logo-mark.png" alt="" className="size-9 object-contain" />
           <span className="font-heading text-sm font-extrabold">FISCALPROBR</span>
         </Link>
-        <h1 className="mt-4 font-heading text-2xl font-extrabold">Entrar no painel</h1>
-        <p className="mt-1 text-[13px] text-slate-500">Escolha o acesso do administrador contador ou o acesso do cliente.</p>
+        <h1 className="mt-4 font-heading text-2xl font-extrabold">Acesso do administrador</h1>
+        <p className="mt-1 text-[13px] text-slate-500">Entre com o e-mail e a senha do administrador do escritório.</p>
         <div className="mt-4">
           <LoginForm />
         </div>

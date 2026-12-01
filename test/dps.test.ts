@@ -35,9 +35,42 @@ const dps = montarDps({
   cMunToma: "1721000",
   dhEmi: "2026-11-30T20:00:00-03:00",
 })
-assert.match(dps.xml, /<cTribNac>010101<\/cTribNac>/)
-assert.match(dps.xml, /<cNBS>115011000<\/cNBS>/)
+assert.match(dps.xml, /<cTribNac>010101<\/cTribNac><xDescServ>Análise e desenvolvimento de sistemas<\/xDescServ><cNBS>115011000<\/cNBS>/)
 assert.doesNotMatch(dps.xml, /<toma>/)
+
+const comTomador = montarDps({
+  ...{
+    numero: "1",
+    cnpj: "12345678000195",
+    im: "",
+    regime: "presumido" as const,
+    semTomador: false,
+    tomador: "Cliente Teste",
+    documento: "12345678000195",
+    email: "cliente@exemplo.com",
+    telefone: "63999999999",
+    cep: "77000000",
+    logradouro: "Avenida JK",
+    numeroEndereco: "100",
+    bairro: "Centro",
+    descricao: "Análise e desenvolvimento de sistemas",
+    codigo: "010101",
+    nbs: "1.1501.10.00",
+    valor: 50,
+    iss: 2.01,
+    issTributacao: "1",
+    issRetencao: "1",
+    ibs: true,
+    cstIbs: "000",
+    classificacao: "000001",
+    cLocEmi: "1721000",
+    cMunToma: "1721000",
+    dhEmi: "2026-11-30T20:00:00-03:00",
+  },
+})
+assert.match(comTomador.xml, /<xNome>Cliente Teste<\/xNome><end><endNac>/)
+assert.match(comTomador.xml, /<\/xBairro><\/end><fone>63999999999<\/fone><email>cliente@exemplo.com<\/email>/)
+assert.match(comTomador.xml, /<pAliq>2.01<\/pAliq>/)
 
 const keys = forge.pki.rsa.generateKeyPair(2048)
 const cert = forge.pki.createCertificate()

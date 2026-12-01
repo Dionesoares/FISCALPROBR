@@ -65,10 +65,25 @@ export function montarDps(pedido: PedidoDps) {
   const competencia = pedido.dhEmi.slice(0, 10)
   const toma = pedido.semTomador ? "" : tomadorXml(pedido)
   const ibs = pedido.ibs ? ibsXml(pedido) : ""
-  const aliquota = !optante && tribIssqn === "1" ? `<pAliq>${pedido.iss.toFixed(2)}</pAliq>` : ""
+  const aliquota = !optante && tribIssqn === "1" && pedido.iss >= 0 && pedido.iss < 10 ? `<pAliq>${pedido.iss.toFixed(2)}</pAliq>` : ""
 
-  const corpo = `<DPS xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.01"><infDPS Id="${id}"><tpAmb>1</tpAmb><dhEmi>${xml(pedido.dhEmi)}</dhEmi><verAplic>FISCALPROBR</verAplic><serie>${serie}</serie><nDPS>${nDps}</nDPS><dCompet>${competencia}</dCompet><tpEmit>1</tpEmit><cLocEmi>${digits(pedido.cLocEmi)}</cLocEmi><prest><CNPJ>${cnpj}</CNPJ>${im ? `<IM>${xml(im)}</IM>` : ""}<regTrib><opSimpNac>${optante ? "3" : "1"}</opSimpNac>${optante ? "<regApTribSN>1</regApTribSN>" : ""}<regEspTrib>0</regEspTrib></regTrib></prest>${toma}<serv><locPrest><cLocPrestacao>${digits(pedido.cLocEmi)}</cLocPrestacao></locPrest><cServ><cTribNac>${codigoServico(pedido.codigo)}</cTribNac>${nbs.length === 9 ? `<cNBS>${nbs}</cNBS>` : ""}<xDescServ>${xml(pedido.descricao.slice(0, 2000))}</xDescServ></cServ></serv><valores><vServPrest><vServ>${pedido.valor.toFixed(2)}</vServ></vServPrest><trib><tribMun><tribISSQN>${tribIssqn}</tribISSQN><tpRetISSQN>${retencao}</tpRetISSQN>${aliquota}</tribMun><totTrib><indTotTrib>0</indTotTrib></totTrib></trib></valores>${ibs}</infDPS></DPS>`
+  const corpo = `<DPS xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.01"><infDPS Id="${id}"><tpAmb>1</tpAmb><dhEmi>${xml(pedido.dhEmi)}</dhEmi><verAplic>FISCALPROBR</verAplic><serie>${serie}</serie><nDPS>${nDps}</nDPS><dCompet>${competencia}</dCompet><tpEmit>1</tpEmit><cLocEmi>${digits(pedido.cLocEmi)}</cLocEmi><prest><CNPJ>${cnpj}</CNPJ>${im ? `<IM>${xml(im.slice(0, 15))}</IM>` : ""}<regTrib><opSimpNac>${optante ? "3" : "1"}</opSimpNac>${optante ? "<regApTribSN>1</regApTribSN>" : ""}<regEspTrib>0</regEspTrib></regTrib></prest>${toma}<serv><locPrest><cLocPrestacao>${digits(pedido.cLocEmi)}</cLocPrestacao></locPrest><cServ><cTribNac>${codigoServico(pedido.codigo)}</cTribNac><xDescServ>${texto(pedido.descricao)}</xDescServ>${nbs.length === 9 ? `<cNBS>${nbs}</cNBS>` : ""}</cServ></serv><valores><vServPrest><vServ>${money(pedido.valor)}</vServ></vServPrest><trib><tribMun><tribISSQN>${tribIssqn}</tribISSQN><tpRetISSQN>${retencao}</tpRetISSQN>${aliquota}</tribMun><totTrib><indTotTrib>0</indTotTrib></totTrib></trib></valores>${ibs}</infDPS></DPS>`
   return { xml: corpo, id }
+}
+
+function texto(valor: string, limite = 2000) {
+  const limpo = valor
+    .replace(/[^\t\n\r\u0020-\u00ff]/g, " ")
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+  return xml(limpo.slice(0, limite) || "Servico")
+}
+
+function money(valor: number) {
+  const numero = Math.round(valor * 100) / 100
+  if (numero <= 0) return "0.00"
+  return numero.toFixed(2)
 }
 
 function tomadorXml(pedido: PedidoDps) {
@@ -76,7 +91,9 @@ function tomadorXml(pedido: PedidoDps) {
   const identificacao = documento.length === 14 ? `<CNPJ>${documento}</CNPJ>` : `<CPF>${documento}</CPF>`
   const telefone = digits(pedido.telefone)
   const email = pedido.email.trim()
-  return `<toma>${identificacao}<xNome>${xml(pedido.tomador.slice(0, 300))}</xNome>${telefone ? `<fone>${xml(telefone)}</fone>` : ""}${email ? `<email>${xml(email)}</email>` : ""}<end><endNac><cMun>${digits(pedido.cMunToma)}</cMun><CEP>${digits(pedido.cep)}</CEP></endNac><xLgr>${xml(pedido.logradouro.slice(0, 255))}</xLgr><nro>${xml(pedido.numeroEndereco.slice(0, 60) || "S/N")}</nro><xBairro>${xml(pedido.bairro.slice(0, 60) || "Centro")}</xBairro></end></toma>`
+  const fone = telefone.length >= 6 && telefone.length <= 20 ? `<fone>${telefone}</fone>` : ""
+  const correio = email ? `<email>${xml(email.slice(0, 80))}</email>` : ""
+  return `<toma>${identificacao}<xNome>${xml(pedido.tomador.slice(0, 300))}</xNome><end><endNac><cMun>${digits(pedido.cMunToma)}</cMun><CEP>${digits(pedido.cep)}</CEP></endNac><xLgr>${texto(pedido.logradouro, 255)}</xLgr><nro>${texto(pedido.numeroEndereco || "S/N", 60)}</nro><xBairro>${texto(pedido.bairro || "Centro", 60)}</xBairro></end>${fone}${correio}</toma>`
 }
 
 function ibsXml(pedido: PedidoDps) {

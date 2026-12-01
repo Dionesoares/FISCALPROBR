@@ -12,7 +12,6 @@ import {
   CircleHelp,
   House,
   LayoutGrid,
-  ListChecks,
   LogOut,
   Maximize2,
   Menu,
@@ -32,7 +31,7 @@ import { useStore } from "@/lib/store"
 import { cn } from "cn"
 
 type Item = { href: string; label: string; icon: typeof House }
-type Group = { id: string; label: string; icon: typeof House; items: Item[] }
+type Group = { id: string; label: string; icon: typeof House; href?: string; items: Item[] }
 
 const adminMenu: Group[] = [
   { id: "inicio", label: "Início", icon: House, items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutGrid }] },
@@ -46,10 +45,11 @@ const adminMenu: Group[] = [
     ],
   },
   {
-    id: "rotinas",
-    label: "Rotinas",
-    icon: ListChecks,
-    items: [{ href: "/planos", label: "Planos e cobranças", icon: CreditCard }],
+    id: "planos",
+    label: "Planos e cobranças",
+    icon: CreditCard,
+    href: "/planos",
+    items: [],
   },
   {
     id: "empresas",
@@ -91,7 +91,7 @@ const titles: Record<string, [string, string]> = {
   "/rtc": ["Calculadora RTC", "IBS, CBS e transição da reforma tributária"],
   "/creditos-tributarios": ["Central de créditos", "Restituição e compensação de créditos tributários"],
   "/clientes": ["Clientes", "Certificado e notas do mês"],
-  "/configuracoes": ["Configurações", "Empresa, certificado e integrações"],
+  "/configuracoes": ["Configurações", "Empresa, certificado e avisos"],
 }
 
 function titleFor(path: string) {
@@ -136,6 +136,23 @@ function Nav({
         {groups.map((group) => {
           const Icon = group.icon
           const expanded = open.includes(group.id)
+          if (group.href) {
+            const on = pathname === group.href || pathname.startsWith(`${group.href}/`)
+            return (
+              <Link
+                key={group.id}
+                href={group.href}
+                onClick={onNavigate}
+                className={cn(
+                  "mb-0.5 flex w-full items-center gap-2.5 rounded-lg border border-card-line px-2.5 py-2 text-[13px] font-semibold",
+                  on ? "bg-[#e8f1ff] text-[#2f6bff]" : "text-slate-800 hover:bg-slate-50",
+                )}
+              >
+                <Icon className={cn("size-4", on ? "text-[#2f6bff]" : "text-slate-500")} />
+                <span className="flex-1 text-left">{group.label}</span>
+              </Link>
+            )
+          }
           return (
             <div key={group.id} className="mb-0.5">
               <button

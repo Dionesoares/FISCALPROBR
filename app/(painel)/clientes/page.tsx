@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { ChevronDown } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -12,6 +13,7 @@ import { clienteVazio, currentUser, salvarCliente } from "@/lib/domain"
 import { dateBR, digits, formatCnpj, money } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import type { Cliente } from "@/lib/types"
+import { cn } from "cn"
 
 const campo =
   "h-11 w-full rounded-lg border border-card-line bg-white px-3 text-[13px] text-slate-800 outline-none transition focus:ring-2 focus:ring-[#5b9cf5]/30"
@@ -35,6 +37,7 @@ export default function ClientesPage() {
   const [senhaCertificado, setSenhaCertificado] = useState("")
   const [arquivo, setArquivo] = useState<File | null>(null)
   const [conectadoAgora, setConectadoAgora] = useState("")
+  const [expandidos, setExpandidos] = useState<string[]>([])
 
   useEffect(() => {
     setSenhaCertificado("")
@@ -67,6 +70,7 @@ export default function ClientesPage() {
             const dias = diasCertificado(cliente.certificado_validade)
             const notas = state.notas.filter((nota) => nota.cliente_email === cliente.email).slice(0, 3)
             const cobrancas = state.cobrancas.filter((item) => item.cliente_email === cliente.email).slice(0, 3)
+            const aberto = expandidos.includes(cliente.id)
             return (
               <article key={cliente.id} className="rounded-xl border border-card-line bg-card p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -82,19 +86,41 @@ export default function ClientesPage() {
                       {cliente.certificado_nome ? cliente.certificado_nome : "Sem certificado"}
                       {cliente.certificado_validade ? (dias !== null && dias < 0 ? ` · vencido há ${Math.abs(dias)} dias` : ` · válido até ${dateBR(cliente.certificado_validade)}`) : ""}
                     </div>
-                    {admin && <Button className="mt-2" size="sm" variant="outline" onClick={() => setEditando(cliente)}>Editar</Button>}
+                    <div className="mt-2 flex justify-end gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setExpandidos((atual) => aberto ? atual.filter((id) => id !== cliente.id) : [...atual, cliente.id])}
+                      >
+                        <ChevronDown className={cn("size-3.5 transition", aberto && "rotate-180")} />
+                        {aberto ? "Recolher" : "Expandir"}
+                      </Button>
+                      {admin && <Button size="sm" variant="outline" onClick={() => setEditando(cliente)}>Editar</Button>}
+                    </div>
                   </div>
                 </div>
-                <div className="mt-3 grid gap-3 md:grid-cols-2">
-                  <div>
-                    <p className="text-[10px] font-bold uppercase text-muted-foreground">Últimas notas</p>
-                    {notas.length === 0 ? <p className="text-[12px] text-muted-foreground">Nenhuma nota capturada.</p> : notas.map((nota) => <p key={nota.id} className="text-[12px]">{nota.tipo} {nota.numero} · {money(nota.valor)} · {nota.situacao}</p>)}
+                {aberto && (
+                  <div className="mt-3 grid gap-3 border-t border-card-line pt-3 md:grid-cols-2">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase text-muted-foreground">Últimas notas</p>
+                      {notas.length === 0 ? <p className="text-[12px] text-muted-foreground">Nenhuma nota capturada.</p> : notas.map((nota) => <p key={nota.id} className="text-[12px]">{nota.tipo} {nota.numero} · {money(nota.valor)} · {nota.situacao}</p>)}
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase text-muted-foreground">Cobranças</p>
+                      {cobrancas.length === 0 ? <p className="text-[12px] text-muted-foreground">Sem cobranças geradas.</p> : cobrancas.map((item) => <p key={item.id} className="text-[12px]">{item.plano_nome} · {money(item.valor)} · {item.status}</p>)}
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase text-muted-foreground">Contato</p>
+                      <p className="text-[12px]">{cliente.email || "E-mail não informado"}</p>
+                      <p className="text-[12px]">{cliente.telefone || "Telefone não informado"}</p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase text-muted-foreground">Endereço</p>
+                      <p className="text-[12px]">{[cliente.logradouro, cliente.numero, cliente.bairro, cliente.cep].filter(Boolean).join(", ") || "Endereço não informado"}</p>
+                      <p className="text-[12px]">IM {cliente.im || "não informada"}</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-[10px] font-bold uppercase text-muted-foreground">Cobranças</p>
-                    {cobrancas.length === 0 ? <p className="text-[12px] text-muted-foreground">Sem cobranças geradas.</p> : cobrancas.map((item) => <p key={item.id} className="text-[12px]">{item.plano_nome} · {money(item.valor)} · {item.status}</p>)}
-                  </div>
-                </div>
+                )}
               </article>
             )
           })}

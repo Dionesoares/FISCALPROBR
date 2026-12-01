@@ -10,11 +10,7 @@ const links = [
   ["/configuracoes", "Empresa e certificado"],
   ["/configuracoes/email-whatsapp", "E-mail e WhatsApp"],
   ["/configuracoes/notificacao", "Notificação"],
-  ["/configuracoes/como-as-notas-chegam", "Como as notas chegam"],
   ["/configuracoes/plano", "Plano"],
-  ["/configuracoes/contabilidade", "Contabilidade"],
-  ["/configuracoes/alterdata", "Integração Alterdata"],
-  ["/configuracoes/serpro", "Integrações fiscais"],
 ]
 
 export default function ConfigLayout({ children }: { children: React.ReactNode }) {

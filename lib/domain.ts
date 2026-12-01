@@ -1,4 +1,5 @@
 import { xmlNacional } from "@/lib/nfse-nacional"
+import type { NotaPortal } from "@/lib/nfse-portal"
 import { IVA_REF } from "@/lib/rtc"
 import { competenciaOf, digits, todayISO } from "@/lib/format"
 import type {
@@ -148,6 +149,79 @@ export function atualizarNota(state: AppState, id: string, patch: Partial<Nota>)
       notas: state.notas.map((nota) => (nota.id === id ? { ...nota, ...patch, id, situacao: nota.situacao } : nota)),
     },
   }
+}
+
+export function incorporarNotasPortal(state: AppState, cliente: { email: string; razao_social: string; cnpj: string }, recebidas: NotaPortal[], canceladas: string[] = []) {
+  const canceladasSet = new Set(canceladas)
+  const notas = state.notas.map((nota) => (nota.chave && canceladasSet.has(nota.chave) ? { ...nota, situacao: "cancelada" as const } : nota))
+  let incluidas = 0
+  let atualizadas = 0
+  for (const recebida of recebidas) {
+    const indice = notas.findIndex((nota) => nota.chave === recebida.chave)
+    if (indice >= 0) {
+      const atual = notas[indice]
+      notas[indice] = {
+        ...atual,
+        numero: recebida.numero || atual.numero,
+        serie: recebida.serie || atual.serie,
+        emissao: recebida.emissao || atual.emissao,
+        tomador: recebida.tomador || atual.tomador,
+        tomador_documento: recebida.tomador_documento || atual.tomador_documento,
+        descricao: recebida.descricao || atual.descricao,
+        valor: recebida.valor || atual.valor,
+        situacao: canceladasSet.has(recebida.chave) ? "cancelada" : recebida.situacao,
+        xml_conteudo: recebida.xml || atual.xml_conteudo,
+        chave: recebida.chave,
+        protocolo: atual.protocolo || recebida.chave,
+        transmitida_em: recebida.transmitida_em || atual.transmitida_em,
+      }
+      atualizadas += 1
+      continue
+    }
+    incluidas += 1
+    notas.unshift({
+      id: uid("nf"),
+      cliente_email: cliente.email,
+      cliente_nome: cliente.razao_social,
+      cliente_cnpj: digits(cliente.cnpj),
+      direcao: "saida",
+      tipo: "NFS-e",
+      numero: recebida.numero,
+      serie: recebida.serie,
+      emissao: recebida.emissao,
+      competencia: recebida.competencia.slice(0, 7),
+      emitente: recebida.emitente,
+      cnpj_emitente: recebida.cnpj_emitente,
+      tomador: recebida.tomador,
+      tomador_documento: recebida.tomador_documento,
+      tomador_email: "",
+      tomador_telefone: "",
+      tomador_endereco: "",
+      descricao: recebida.descricao,
+      situacao: canceladasSet.has(recebida.chave) ? "cancelada" : recebida.situacao,
+      valor: recebida.valor,
+      codigo_tributacao_nacional: recebida.codigo_tributacao_nacional,
+      nbs: recebida.nbs,
+      iss_aliquota: recebida.iss_aliquota,
+      iss_tributacao: "1",
+      iss_retencao: "1",
+      cst_pis_cofins: "",
+      pis_cofins_retencao: "0",
+      ibs_cbs: true,
+      cst_ibs_cbs: "",
+      classificacao_tributaria: "",
+      municipio_prestacao: recebida.municipio_prestacao,
+      chave: recebida.chave,
+      protocolo: recebida.chave,
+      transmitida_em: recebida.transmitida_em,
+      xml_conteudo: recebida.xml,
+      motivo_cancelamento: "",
+      enviado_email: false,
+      enviado_whatsapp: false,
+      repetir_mensal: false,
+    })
+  }
+  return { state: { ...state, notas }, incluidas, atualizadas }
 }
 
 function xmlDaNota(nota: Nota) {

@@ -5,10 +5,12 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { controlClass, EmptyState, Field } from "@/components/bits"
-import { atualizarNota, cancelarNota, excluirNota, notasVisiveis, transmitir } from "@/lib/domain"
+import { certificadoDaEmpresa, guardarCertificado } from "@/lib/certificado-sessao"
+import { atualizarNota, cancelarNota, empresaEmFoco, excluirNota, incorporarNotasPortal, notasVisiveis, transmitir } from "@/lib/domain"
 import { baixarDanfse, baixarXml } from "@/lib/danfse"
 import { dateBR, money } from "@/lib/format"
 import { useStore } from "@/lib/store"
+import type { NotaPortal } from "@/lib/nfse-portal"
 import type { Nota, SituacaoNota } from "@/lib/types"
 import { cn } from "cn"
 
@@ -34,6 +36,13 @@ export default function NotasPage() {
   const [excluir, setExcluir] = useState<Nota | null>(null)
   const [motivo, setMotivo] = useState("")
   const [enviando, setEnviando] = useState("")
+  const [carregar, setCarregar] = useState(false)
+  const [buscando, setBuscando] = useState(false)
+  const [arquivo, setArquivo] = useState<File | null>(null)
+  const [senhaCertificado, setSenhaCertificado] = useState("")
+  const empresaAtual = empresaEmFoco(state)
+  const empresas = state.clientes.filter((cliente) => !cliente.arquivado)
+  const [empresaId, setEmpresaId] = useState(empresaAtual?.id || empresas[0]?.id || "")
 
   const notas = useMemo(() => {
     const q = busca.trim().toLowerCase()
@@ -44,14 +53,70 @@ export default function NotasPage() {
       .sort((a, b) => String(b.numero).localeCompare(String(a.numero), "pt-BR", { numeric: true }))
   }, [state, busca, situacao])
 
+  async function carregarPortal() {
+    const cliente = empresas.find((item) => item.id === empresaId)
+    if (!cliente) {
+      toast.error("Selecione a empresa das notas.")
+      return
+    }
+    const guardado = certificadoDaEmpresa(cliente.cnpj)
+    const senha = senhaCertificado || guardado?.senha || ""
+    if (!arquivo && !guardado) {
+      toast.error("Selecione o certificado digital A1 da empresa.")
+      return
+    }
+    if (!senha) {
+      toast.error("Informe a senha de acesso do certificado.")
+      return
+    }
+    setBuscando(true)
+    try {
+      if (arquivo) await guardarCertificado(cliente.cnpj, arquivo, senha)
+      const certificado = arquivo ? await arquivoBase64(arquivo) : guardado?.base64 || ""
+      let nsu = 0
+      let atual = state
+      let incluidas = 0
+      let atualizadas = 0
+      for (let pagina = 0; pagina < 40; pagina += 1) {
+        const resposta = await fetch("/api/nfse/sincronizar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ certificado, senha, cnpj: cliente.cnpj, nsu }),
+        })
+        const dados = await resposta.json().catch(() => null)
+        if (!resposta.ok) {
+          toast.error(dados?.error || "O Emissor Nacional não devolveu as notas.")
+          return
+        }
+        const resultado = incorporarNotasPortal(atual, cliente, (dados?.notas || []) as NotaPortal[], (dados?.canceladas || []) as string[])
+        atual = resultado.state
+        incluidas += resultado.incluidas
+        atualizadas += resultado.atualizadas
+        if (dados?.completo) break
+        const proximo = Number(dados?.proximoNsu) || 0
+        if (proximo <= nsu) break
+        nsu = proximo
+      }
+      setState(() => atual)
+      setSenhaCertificado("")
+      setCarregar(false)
+      toast.success(incluidas || atualizadas ? `${incluidas} nota(s) carregada(s) do Emissor Nacional. ${atualizadas} já estavam na lista e foram atualizadas.` : "Nenhuma NFS-e transmitida foi encontrada para esta empresa.")
+    } catch {
+      toast.error("Não foi possível carregar as notas do Emissor Nacional.")
+    } finally {
+      setBuscando(false)
+    }
+  }
+
   return (
     <section className="overflow-hidden rounded-xl border border-card-line bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
         <div>
           <h2 className="font-heading text-sm font-bold">Notas emitidas</h2>
-          <p className="text-[11px] text-muted-foreground">NFS-e de saída da empresa em foco · PDF e XML depois da transmissão</p>
+          <p className="text-[11px] text-muted-foreground">NFS-e de saída da empresa em foco · PDF e XML do ambiente nacional</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" onClick={() => { setEmpresaId(empresaAtual?.id || empresas[0]?.id || ""); setCarregar(true) }}>Carregar do Emissor Nacional</Button>
           <input className={`${controlClass} w-60`} placeholder="Buscar por número, tomador ou chave" value={busca} onChange={(event) => setBusca(event.target.value)} />
           <select className={`${controlClass} w-40`} value={situacao} onChange={(event) => setSituacao(event.target.value as SituacaoNota | "")}>
             <option value="">Todas as situações</option>
@@ -63,7 +128,7 @@ export default function NotasPage() {
         </div>
       </div>
       {notas.length === 0 ? (
-        <EmptyState title="Nenhuma NFS-e encontrada" text="Ajuste os filtros ou emita a primeira nota." />
+        <EmptyState title="Nenhuma NFS-e encontrada" text="Carregue as notas já transmitidas no Emissor Nacional ou emita a primeira nota." />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[820px] text-left">
@@ -125,6 +190,32 @@ export default function NotasPage() {
         </div>
       )}
 
+      <Dialog open={carregar} onOpenChange={(open) => !buscando && setCarregar(open)}>
+        <DialogContent className="border border-card-line">
+          <DialogHeader><DialogTitle>Carregar notas do Emissor Nacional</DialogTitle></DialogHeader>
+          <p className="text-[12px] text-muted-foreground">As NFS-e já transmitidas no portal nacional entram nesta lista com o XML oficial. O PDF é gerado a partir dessa nota.</p>
+          <Field label="Empresa">
+            <select className={controlClass} value={empresaId} onChange={(event) => setEmpresaId(event.target.value)}>
+              <option value="">Selecione a empresa</option>
+              {empresas.map((cliente) => <option key={cliente.id} value={cliente.id}>{cliente.razao_social}</option>)}
+            </select>
+          </Field>
+          <Field label="Certificado digital (.pfx ou .p12)">
+            <label className="flex h-11 items-center gap-2 rounded-lg border border-card-line bg-white px-2">
+              <span className="shrink-0 rounded-md border border-card-line px-2 py-1 text-[12px] font-semibold text-slate-800">Selecionar certificado</span>
+              <span className="truncate text-[12px] text-slate-500">{arquivo?.name || (empresas.find((cliente) => cliente.id === empresaId) && certificadoDaEmpresa(empresas.find((cliente) => cliente.id === empresaId)?.cnpj || "") ? "Usar o certificado desta sessão" : "Nenhum arquivo selecionado")}</span>
+              <input className="sr-only" type="file" accept=".pfx,.p12,application/x-pkcs12" onChange={(event) => setArquivo(event.target.files?.[0] || null)} />
+            </label>
+          </Field>
+          <Field label="Senha de acesso do certificado">
+            <input className={controlClass} type="password" autoComplete="new-password" value={senhaCertificado} onChange={(event) => setSenhaCertificado(event.target.value)} />
+          </Field>
+          <DialogFooter>
+            <Button type="button" disabled={buscando} onClick={() => void carregarPortal()}>{buscando ? "Carregando notas..." : "Carregar notas"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={!!cancelar} onOpenChange={(open) => !open && setCancelar(null)}>
         <DialogContent>
           <DialogHeader><DialogTitle>Cancelar NFS-e nº {cancelar?.numero}</DialogTitle></DialogHeader>
@@ -179,6 +270,15 @@ export default function NotasPage() {
       <EditarNota nota={editar} onClose={() => setEditar(null)} />
     </section>
   )
+}
+
+function arquivoBase64(file: File) {
+  return file.arrayBuffer().then((buffer) => {
+    const bytes = new Uint8Array(buffer)
+    let binario = ""
+    for (let indice = 0; indice < bytes.length; indice += 1) binario += String.fromCharCode(bytes[indice])
+    return btoa(binario)
+  })
 }
 
 function EditarNota({ nota, onClose }: { nota: Nota | null; onClose: () => void }) {

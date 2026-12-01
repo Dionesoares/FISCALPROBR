@@ -19,6 +19,7 @@ export type PedidoDps = {
   nbs: string
   valor: number
   iss: number
+  aliquotaSimples: number
   issTributacao: string
   issRetencao: string
   ibs: boolean
@@ -66,8 +67,9 @@ export function montarDps(pedido: PedidoDps) {
   const toma = pedido.semTomador ? "" : tomadorXml(pedido)
   const ibs = pedido.ibs ? ibsXml(pedido) : ""
   const aliquota = !optante && tribIssqn === "1" && pedido.iss >= 0 && pedido.iss < 10 ? `<pAliq>${pedido.iss.toFixed(2)}</pAliq>` : ""
+  const totalTributos = optante ? `<pTotTribSN>${percentualSimples(pedido.aliquotaSimples)}</pTotTribSN>` : `<indTotTrib>0</indTotTrib>`
 
-  const corpo = `<DPS xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.01"><infDPS Id="${id}"><tpAmb>1</tpAmb><dhEmi>${xml(pedido.dhEmi)}</dhEmi><verAplic>FISCALPROBR</verAplic><serie>${serie}</serie><nDPS>${nDps}</nDPS><dCompet>${competencia}</dCompet><tpEmit>1</tpEmit><cLocEmi>${digits(pedido.cLocEmi)}</cLocEmi><prest><CNPJ>${cnpj}</CNPJ>${im ? `<IM>${xml(im.slice(0, 15))}</IM>` : ""}<regTrib><opSimpNac>${optante ? "3" : "1"}</opSimpNac>${optante ? "<regApTribSN>1</regApTribSN>" : ""}<regEspTrib>0</regEspTrib></regTrib></prest>${toma}<serv><locPrest><cLocPrestacao>${digits(pedido.cLocEmi)}</cLocPrestacao></locPrest><cServ><cTribNac>${codigoServico(pedido.codigo)}</cTribNac><xDescServ>${texto(pedido.descricao)}</xDescServ>${nbs.length === 9 ? `<cNBS>${nbs}</cNBS>` : ""}</cServ></serv><valores><vServPrest><vServ>${money(pedido.valor)}</vServ></vServPrest><trib><tribMun><tribISSQN>${tribIssqn}</tribISSQN><tpRetISSQN>${retencao}</tpRetISSQN>${aliquota}</tribMun><totTrib><indTotTrib>0</indTotTrib></totTrib></trib></valores>${ibs}</infDPS></DPS>`
+  const corpo = `<DPS xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.01"><infDPS Id="${id}"><tpAmb>1</tpAmb><dhEmi>${xml(pedido.dhEmi)}</dhEmi><verAplic>FISCALPROBR</verAplic><serie>${serie}</serie><nDPS>${nDps}</nDPS><dCompet>${competencia}</dCompet><tpEmit>1</tpEmit><cLocEmi>${digits(pedido.cLocEmi)}</cLocEmi><prest><CNPJ>${cnpj}</CNPJ>${im ? `<IM>${xml(im.slice(0, 15))}</IM>` : ""}<regTrib><opSimpNac>${optante ? "3" : "1"}</opSimpNac>${optante ? "<regApTribSN>1</regApTribSN>" : ""}<regEspTrib>0</regEspTrib></regTrib></prest>${toma}<serv><locPrest><cLocPrestacao>${digits(pedido.cLocEmi)}</cLocPrestacao></locPrest><cServ><cTribNac>${codigoServico(pedido.codigo)}</cTribNac><xDescServ>${texto(pedido.descricao)}</xDescServ>${nbs.length === 9 ? `<cNBS>${nbs}</cNBS>` : ""}</cServ></serv><valores><vServPrest><vServ>${money(pedido.valor)}</vServ></vServPrest><trib><tribMun><tribISSQN>${tribIssqn}</tribISSQN><tpRetISSQN>${retencao}</tpRetISSQN>${aliquota}</tribMun><totTrib>${totalTributos}</totTrib></trib></valores>${ibs}</infDPS></DPS>`
   return { xml: corpo, id }
 }
 
@@ -78,6 +80,11 @@ function texto(valor: string, limite = 2000) {
     .replace(/\s+/g, " ")
     .trim()
   return xml(limpo.slice(0, limite) || "Servico")
+}
+
+function percentualSimples(valor: number) {
+  if (!(valor > 0) || valor >= 100) throw new Error("Informe a alíquota aproximada do Simples Nacional, maior que zero e menor que 100.")
+  return valor.toFixed(2)
 }
 
 function money(valor: number) {

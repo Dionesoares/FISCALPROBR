@@ -26,6 +26,7 @@ const dps = montarDps({
   nbs: "1.1501.10.00",
   valor: 50,
   iss: 2.01,
+  aliquotaSimples: 6,
   issTributacao: "1",
   issRetencao: "1",
   ibs: true,
@@ -37,6 +38,8 @@ const dps = montarDps({
 })
 assert.match(dps.xml, /<cTribNac>010101<\/cTribNac><xDescServ>Análise e desenvolvimento de sistemas<\/xDescServ><cNBS>115011000<\/cNBS>/)
 assert.doesNotMatch(dps.xml, /<toma>/)
+assert.match(dps.xml, /<pTotTribSN>6.00<\/pTotTribSN>/)
+assert.doesNotMatch(dps.xml, /<indTotTrib>/)
 
 const comTomador = montarDps({
   ...{
@@ -58,6 +61,7 @@ const comTomador = montarDps({
     nbs: "1.1501.10.00",
     valor: 50,
     iss: 2.01,
+    aliquotaSimples: 0,
     issTributacao: "1",
     issRetencao: "1",
     ibs: true,
@@ -71,6 +75,8 @@ const comTomador = montarDps({
 assert.match(comTomador.xml, /<xNome>Cliente Teste<\/xNome><end><endNac>/)
 assert.match(comTomador.xml, /<\/xBairro><\/end><fone>63999999999<\/fone><email>cliente@exemplo.com<\/email>/)
 assert.match(comTomador.xml, /<pAliq>2.01<\/pAliq>/)
+assert.match(comTomador.xml, /<indTotTrib>0<\/indTotTrib>/)
+assert.doesNotMatch(comTomador.xml, /<pTotTribSN>/)
 
 const keys = forge.pki.rsa.generateKeyPair(2048)
 const cert = forge.pki.createCertificate()

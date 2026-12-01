@@ -31,6 +31,7 @@ type Form = {
   nbs: string
   valor: string
   iss: string
+  aliquotaSimples: string
   issTributacao: string
   issRetencao: string
   cstPis: string
@@ -61,6 +62,7 @@ const inicial: Form = {
   nbs: "",
   valor: "",
   iss: "2",
+  aliquotaSimples: "",
   issTributacao: "1",
   issRetencao: "1",
   cstPis: "01",
@@ -129,6 +131,10 @@ export default function EmitirPage() {
       toast.error("Informe a cidade e a UF da empresa emitente.")
       return
     }
+    if (emitente.regime === "simples" && (!(numeroBR(form.aliquotaSimples) > 0) || numeroBR(form.aliquotaSimples) >= 100)) {
+      toast.error("Informe a alíquota aproximada do Simples Nacional.")
+      return
+    }
     const guardado = certificadoDaEmpresa(emitente.cnpj)
     const senha = senhaCertificado || guardado?.senha || ""
     if (!arquivo && !guardado) {
@@ -173,6 +179,7 @@ export default function EmitirPage() {
           nbs: form.nbs,
           valor,
           iss: Number(form.iss) || 0,
+          aliquotaSimples: numeroBR(form.aliquotaSimples),
           issTributacao: form.issTributacao,
           issRetencao: form.issRetencao,
           ibs: form.ibs,
@@ -240,6 +247,13 @@ export default function EmitirPage() {
     } finally {
       setEnviando(false)
     }
+  }
+
+  function numeroBR(texto: string) {
+    const limpo = texto.trim()
+    if (!limpo) return 0
+    if (limpo.includes(",")) return Number(limpo.replace(/\./g, "").replace(",", ".")) || 0
+    return Number(limpo) || 0
   }
 
   function arquivoBase64(file: File) {
@@ -328,6 +342,9 @@ export default function EmitirPage() {
             <Field label="NBS"><input className={controlClass} value={form.nbs} onChange={(event) => set("nbs", event.target.value)} /></Field>
             <Field label="Valor do serviço (R$)"><input className={controlClass} value={form.valor} onChange={(event) => set("valor", event.target.value)} /></Field>
             <Field label="Alíquota ISS (%)"><input className={controlClass} value={form.iss} onChange={(event) => set("iss", event.target.value)} /></Field>
+            {emitente?.regime === "simples" && (
+              <Field label="Alíquota do Simples Nacional (%)"><input className={controlClass} value={form.aliquotaSimples} placeholder="Ex.: 6,00" onChange={(event) => set("aliquotaSimples", event.target.value)} /></Field>
+            )}
             <Field label="Tributação do ISSQN">
               <select className={controlClass} value={form.issTributacao} onChange={(event) => set("issTributacao", event.target.value)}>
                 <option value="1">1 - Operação tributável</option>
@@ -358,7 +375,7 @@ export default function EmitirPage() {
             <p><strong>Tomador:</strong> {form.semTomador ? "Consumidor não identificado" : form.tomador || "Não informado"}</p>
             <p><strong>Documento:</strong> {form.semTomador ? "—" : formatDoc(form.documento)}</p>
             <p><strong>Serviço:</strong> {form.servico || "Não informado"}</p>
-            <p><strong>Valor:</strong> {money(valor)} · ISS {form.iss}%</p>
+            <p><strong>Valor:</strong> {money(valor)} · ISS {form.iss}%{emitente?.regime === "simples" ? ` · Simples Nacional ${form.aliquotaSimples || "—"}%` : ""}</p>
             <p><strong>Código:</strong> {form.codigo || "—"} · NBS {form.nbs || "—"}</p>
             <p className="text-[12px] text-muted-foreground">Ao emitir, a DPS é assinada com o certificado digital e enviada ao ambiente nacional. O painel do Emissor Nacional não é aberto. A nota só fica autorizada quando a Receita Federal devolver a chave.</p>
             <div className="rounded-xl border border-card-line bg-white p-3">

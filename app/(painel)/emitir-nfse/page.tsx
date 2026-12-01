@@ -4,8 +4,9 @@ import { useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { controlClass, Field } from "@/components/bits"
+import { Field } from "@/components/bits"
 import { buscarServicos } from "@/lib/catalog"
+import { abrirCertificado } from "@/lib/certificado"
 import { certificadoDaEmpresa, guardarCertificado } from "@/lib/certificado-sessao"
 import { criarNota, currentUser, empresaEmFoco, proximoNumero } from "@/lib/domain"
 import { dateBR, digits, formatDoc, money, todayISO } from "@/lib/format"
@@ -41,6 +42,9 @@ type Form = {
   classificacao: string
   repetir: boolean
 }
+
+const campo =
+  "h-9 w-full rounded-lg border border-card-line bg-card px-2.5 text-[13px] outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-primary/20"
 
 const inicial: Form = {
   semTomador: false,
@@ -85,6 +89,7 @@ export default function EmitirPage() {
   const [arquivo, setArquivo] = useState<File | null>(null)
   const [senhaCertificado, setSenhaCertificado] = useState("")
   const [enviando, setEnviando] = useState(false)
+  const [salvandoCertificado, setSalvandoCertificado] = useState(false)
   const [form, setForm] = useState<Form>(inicial)
   const [busca, setBusca] = useState("")
   const servicos = useMemo(() => buscarServicos(busca || form.servico).slice(0, 8), [busca, form.servico])
@@ -255,6 +260,43 @@ export default function EmitirPage() {
     }
   }
 
+  async function salvarCertificadoEmpresa() {
+    if (!emitente) {
+      toast.error("Selecione a empresa que vai emitir a nota.")
+      return
+    }
+    if (!arquivo) {
+      toast.error("Selecione o certificado digital A1 (.pfx ou .p12).")
+      return
+    }
+    if (!senhaCertificado) {
+      toast.error("Informe a senha de acesso do certificado.")
+      return
+    }
+    setSalvandoCertificado(true)
+    try {
+      const aberto = await abrirCertificado(arquivo, senhaCertificado)
+      const guardado = await guardarCertificado(emitente.cnpj, arquivo, senhaCertificado)
+      setState((current) => ({
+        ...current,
+        clientes: current.clientes.map((cliente) => cliente.id === emitente.id ? {
+          ...cliente,
+          certificado_nome: guardado.nome,
+          certificado_validade: aberto.validade,
+          certificado_conteudo: guardado.base64,
+          certificado_senha: guardado.senha,
+        } : cliente),
+      }))
+      setArquivo(null)
+      setSenhaCertificado("")
+      toast.success(`Certificado de ${aberto.titular} salvo nesta empresa. As próximas emissões usam esse arquivo.`)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível salvar o certificado.")
+    } finally {
+      setSalvandoCertificado(false)
+    }
+  }
+
   function numeroBR(texto: string) {
     const limpo = texto.trim()
     if (!limpo) return 0
@@ -274,7 +316,7 @@ export default function EmitirPage() {
         </div>
         {step === 0 && (
           <Field label="Empresa emitente">
-            <select className={controlClass} value={empresaId} onChange={(event) => setEmpresaId(event.target.value)}>
+            <select className={campo} value={empresaId} onChange={(event) => setEmpresaId(event.target.value)}>
               <option value="">Selecione a empresa</option>
               {empresas.map((item) => (
                 <option key={item.id} value={item.id}>{item.razao_social} · certificado até {dateBR(item.certificado_validade)}</option>
@@ -291,22 +333,22 @@ export default function EmitirPage() {
             </label>
             {!form.semTomador && (
               <>
-                <Field label="Razão social / nome"><input className={controlClass} value={form.tomador} onChange={(event) => set("tomador", event.target.value)} /></Field>
-                <Field label="CPF/CNPJ"><input className={controlClass} value={form.documento} onChange={(event) => set("documento", event.target.value)} /></Field>
-                <Field label="E-mail"><input className={controlClass} value={form.email} onChange={(event) => set("email", event.target.value)} /></Field>
-                <Field label="Telefone"><input className={controlClass} value={form.telefone} onChange={(event) => set("telefone", event.target.value)} /></Field>
-                <Field label="Inscrição municipal"><input className={controlClass} value={form.im} onChange={(event) => set("im", event.target.value)} /></Field>
+                <Field label="Razão social / nome"><input className={campo} value={form.tomador} onChange={(event) => set("tomador", event.target.value)} /></Field>
+                <Field label="CPF/CNPJ"><input className={campo} value={form.documento} onChange={(event) => set("documento", event.target.value)} /></Field>
+                <Field label="E-mail"><input className={campo} value={form.email} onChange={(event) => set("email", event.target.value)} /></Field>
+                <Field label="Telefone"><input className={campo} value={form.telefone} onChange={(event) => set("telefone", event.target.value)} /></Field>
+                <Field label="Inscrição municipal"><input className={campo} value={form.im} onChange={(event) => set("im", event.target.value)} /></Field>
                 <Field label="CEP">
                   <div className="flex gap-2">
-                    <input className={controlClass} value={form.cep} onChange={(event) => set("cep", event.target.value)} />
+                    <input className={campo} value={form.cep} onChange={(event) => set("cep", event.target.value)} />
                     <Button type="button" variant="outline" onClick={buscarCep}>Buscar</Button>
                   </div>
                 </Field>
-                <Field label="Logradouro" className="sm:col-span-2"><input className={controlClass} value={form.logradouro} onChange={(event) => set("logradouro", event.target.value)} /></Field>
-                <Field label="Número"><input className={controlClass} value={form.numero} onChange={(event) => set("numero", event.target.value)} /></Field>
-                <Field label="Bairro"><input className={controlClass} value={form.bairro} onChange={(event) => set("bairro", event.target.value)} /></Field>
-                <Field label="Município"><input className={controlClass} value={form.municipio} onChange={(event) => set("municipio", event.target.value)} /></Field>
-                <Field label="UF"><input className={controlClass} value={form.uf} onChange={(event) => set("uf", event.target.value)} /></Field>
+                <Field label="Logradouro" className="sm:col-span-2"><input className={campo} value={form.logradouro} onChange={(event) => set("logradouro", event.target.value)} /></Field>
+                <Field label="Número"><input className={campo} value={form.numero} onChange={(event) => set("numero", event.target.value)} /></Field>
+                <Field label="Bairro"><input className={campo} value={form.bairro} onChange={(event) => set("bairro", event.target.value)} /></Field>
+                <Field label="Município"><input className={campo} value={form.municipio} onChange={(event) => set("municipio", event.target.value)} /></Field>
+                <Field label="UF"><input className={campo} value={form.uf} onChange={(event) => set("uf", event.target.value)} /></Field>
               </>
             )}
           </div>
@@ -314,7 +356,7 @@ export default function EmitirPage() {
         {step === 2 && (
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Serviço prestado" className="sm:col-span-2">
-              <input className={controlClass} placeholder="Digite para buscar" value={busca || form.servico} onChange={(event) => { setBusca(event.target.value); set("servico", event.target.value) }} />
+              <input className={campo} placeholder="Digite para buscar" value={busca || form.servico} onChange={(event) => { setBusca(event.target.value); set("servico", event.target.value) }} />
               <div className="mt-1 max-h-36 overflow-auto rounded-lg border border-card-line">
                 {servicos.map((servico) => (
                   <button
@@ -334,30 +376,30 @@ export default function EmitirPage() {
                 ))}
               </div>
             </Field>
-            <Field label="Descrição" className="sm:col-span-2"><textarea className={`${controlClass} h-20 py-2`} value={form.descricao} onChange={(event) => set("descricao", event.target.value)} /></Field>
-            <Field label="Código de tributação nacional"><input className={controlClass} value={form.codigo} onChange={(event) => set("codigo", event.target.value)} /></Field>
-            <Field label="NBS"><input className={controlClass} value={form.nbs} onChange={(event) => set("nbs", event.target.value)} /></Field>
-            <Field label="Valor do serviço (R$)"><input className={controlClass} value={form.valor} onChange={(event) => set("valor", event.target.value)} /></Field>
-            <Field label="Alíquota ISS (%)"><input className={controlClass} value={form.iss} onChange={(event) => set("iss", event.target.value)} /></Field>
+            <Field label="Descrição" className="sm:col-span-2"><textarea className={`${campo} h-20 py-2`} value={form.descricao} onChange={(event) => set("descricao", event.target.value)} /></Field>
+            <Field label="Código de tributação nacional"><input className={campo} value={form.codigo} onChange={(event) => set("codigo", event.target.value)} /></Field>
+            <Field label="NBS"><input className={campo} value={form.nbs} onChange={(event) => set("nbs", event.target.value)} /></Field>
+            <Field label="Valor do serviço (R$)"><input className={campo} value={form.valor} onChange={(event) => set("valor", event.target.value)} /></Field>
+            <Field label="Alíquota ISS (%)"><input className={campo} value={form.iss} onChange={(event) => set("iss", event.target.value)} /></Field>
             {emitente?.regime === "simples" && (
-              <Field label="Alíquota do Simples Nacional (%)"><input className={controlClass} value={form.aliquotaSimples} placeholder="Ex.: 6,00" onChange={(event) => set("aliquotaSimples", event.target.value)} /></Field>
+              <Field label="Alíquota do Simples Nacional (%)"><input className={campo} value={form.aliquotaSimples} placeholder="Ex.: 6,00" onChange={(event) => set("aliquotaSimples", event.target.value)} /></Field>
             )}
             <Field label="Tributação do ISSQN">
-              <select className={controlClass} value={form.issTributacao} onChange={(event) => set("issTributacao", event.target.value)}>
+              <select className={campo} value={form.issTributacao} onChange={(event) => set("issTributacao", event.target.value)}>
                 <option value="1">1 - Operação tributável</option>
                 <option value="3">3 - Exportação de serviço</option>
                 <option value="4">4 - Não incidência</option>
               </select>
             </Field>
             <Field label="Retenção do ISSQN">
-              <select className={controlClass} value={form.issRetencao} onChange={(event) => set("issRetencao", event.target.value)}>
+              <select className={campo} value={form.issRetencao} onChange={(event) => set("issRetencao", event.target.value)}>
                 <option value="1">1 - Não retido</option>
                 <option value="2">2 - Retido pelo tomador</option>
                 <option value="3">3 - Retido pelo intermediário</option>
               </select>
             </Field>
-            <Field label="CST PIS/COFINS"><input className={controlClass} value={form.cstPis} onChange={(event) => set("cstPis", event.target.value)} /></Field>
-            <Field label="CST IBS/CBS"><input className={controlClass} value={form.cstIbs} onChange={(event) => set("cstIbs", event.target.value)} /></Field>
+            <Field label="CST PIS/COFINS"><input className={campo} value={form.cstPis} onChange={(event) => set("cstPis", event.target.value)} /></Field>
+            <Field label="CST IBS/CBS"><input className={campo} value={form.cstIbs} onChange={(event) => set("cstIbs", event.target.value)} /></Field>
             <label className="flex items-center gap-2 text-[13px] sm:col-span-2">
               <input type="checkbox" checked={form.ibs} onChange={(event) => set("ibs", event.target.checked)} /> Informar IBS / CBS na nota
             </label>
@@ -377,17 +419,14 @@ export default function EmitirPage() {
             <p className="text-[12px] text-muted-foreground">Ao emitir, a DPS é assinada com o certificado digital e enviada ao ambiente nacional. O painel do Emissor Nacional não é aberto. A nota só fica autorizada quando a Receita Federal devolver a chave.</p>
             <div className="rounded-xl border border-card-line bg-white p-3">
               <p className="text-[12px] font-semibold text-slate-800">Certificado digital da empresa</p>
-              <p className="mt-1 text-[12px] text-slate-500">{emitente && certificadoDaEmpresa(emitente.cnpj, emitente) ? `Certificado salvo: ${certificadoDaEmpresa(emitente.cnpj, emitente)?.nome}` : "Selecione o arquivo A1 da empresa. Ele fica salvo para as próximas emissões."}</p>
-              {!(emitente && certificadoDaEmpresa(emitente.cnpj, emitente)) && (
-                <>
-                  <label className="mt-2 flex h-11 items-center gap-2 rounded-lg border border-card-line bg-white px-2">
-                    <span className="shrink-0 rounded-md border border-card-line px-2 py-1 text-[12px] font-semibold text-slate-800">Selecionar certificado</span>
-                    <span className="truncate text-[12px] text-slate-500">{arquivo?.name || "Nenhum arquivo selecionado"}</span>
-                    <input className="sr-only" type="file" accept=".pfx,.p12,application/x-pkcs12" onChange={(event) => setArquivo(event.target.files?.[0] || null)} />
-                  </label>
-                  <input className={`${controlClass} mt-2`} type="password" autoComplete="new-password" placeholder="Senha de acesso do certificado" value={senhaCertificado} onChange={(event) => setSenhaCertificado(event.target.value)} />
-                </>
-              )}
+              <p className="mt-1 text-[12px] text-slate-500">{emitente && certificadoDaEmpresa(emitente.cnpj, emitente) ? `Certificado salvo: ${certificadoDaEmpresa(emitente.cnpj, emitente)?.nome}. A emissão usa esse arquivo sem novo envio.` : "Selecione o arquivo A1, informe a senha e salve o certificado nesta empresa."}</p>
+              <label className="mt-2 flex h-11 items-center gap-2 rounded-lg border border-card-line bg-white px-2">
+                <span className="shrink-0 rounded-md border border-card-line px-2 py-1 text-[12px] font-semibold text-slate-800">Selecionar certificado</span>
+                <span className="truncate text-[12px] text-slate-500">{arquivo?.name || "Nenhum arquivo selecionado"}</span>
+                <input className="sr-only" type="file" accept=".pfx,.p12,application/x-pkcs12" onChange={(event) => setArquivo(event.target.files?.[0] || null)} />
+              </label>
+              <input className={`${campo} mt-2`} type="password" autoComplete="new-password" placeholder="Senha de acesso do certificado" value={senhaCertificado} onChange={(event) => setSenhaCertificado(event.target.value)} />
+              <Button type="button" variant="outline" className="mt-2 border-card-line" onClick={() => void salvarCertificadoEmpresa()} disabled={salvandoCertificado}>{salvandoCertificado ? "Salvando certificado..." : "Salvar certificado"}</Button>
             </div>
           </div>
         )}

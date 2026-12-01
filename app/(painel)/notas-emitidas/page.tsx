@@ -43,6 +43,8 @@ export default function NotasPage() {
   const empresaAtual = empresaEmFoco(state)
   const empresas = state.clientes.filter((cliente) => !cliente.arquivado)
   const [empresaId, setEmpresaId] = useState(empresaAtual?.id || empresas[0]?.id || "")
+  const empresaEscolhida = empresas.find((cliente) => cliente.id === empresaId) || null
+  const certificadoSalvo = empresaEscolhida ? certificadoDaEmpresa(empresaEscolhida.cnpj, empresaEscolhida) : null
 
   const notas = useMemo(() => {
     const q = busca.trim().toLowerCase()
@@ -59,7 +61,7 @@ export default function NotasPage() {
       toast.error("Selecione a empresa das notas.")
       return
     }
-    const guardado = certificadoDaEmpresa(cliente.cnpj)
+    const guardado = certificadoDaEmpresa(cliente.cnpj, cliente)
     const senha = senhaCertificado || guardado?.senha || ""
     if (!arquivo && !guardado) {
       toast.error("Selecione o certificado digital A1 da empresa.")
@@ -71,8 +73,8 @@ export default function NotasPage() {
     }
     setBuscando(true)
     try {
-      if (arquivo) await guardarCertificado(cliente.cnpj, arquivo, senha)
-      const certificado = arquivo ? await arquivoBase64(arquivo) : guardado?.base64 || ""
+      const guardadoNovo = arquivo ? await guardarCertificado(cliente.cnpj, arquivo, senha) : null
+      const certificado = guardadoNovo?.base64 || guardado?.base64 || ""
       let nsu = 0
       let atual = state
       let incluidas = 0
@@ -97,7 +99,7 @@ export default function NotasPage() {
         if (proximo <= nsu) break
         nsu = proximo
       }
-      setState(() => atual)
+      setState(() => guardadoNovo ? { ...atual, clientes: atual.clientes.map((item) => item.id === cliente.id ? { ...item, certificado_nome: guardadoNovo.nome, certificado_conteudo: guardadoNovo.base64, certificado_senha: guardadoNovo.senha } : item) } : atual)
       setSenhaCertificado("")
       setCarregar(false)
       toast.success(incluidas || atualizadas ? `${incluidas} nota(s) carregada(s) do Emissor Nacional. ${atualizadas} já estavam na lista e foram atualizadas.` : "Nenhuma NFS-e transmitida foi encontrada para esta empresa.")
@@ -200,16 +202,22 @@ export default function NotasPage() {
               {empresas.map((cliente) => <option key={cliente.id} value={cliente.id}>{cliente.razao_social}</option>)}
             </select>
           </Field>
-          <Field label="Certificado digital (.pfx ou .p12)">
-            <label className="flex h-11 items-center gap-2 rounded-lg border border-card-line bg-white px-2">
-              <span className="shrink-0 rounded-md border border-card-line px-2 py-1 text-[12px] font-semibold text-slate-800">Selecionar certificado</span>
-              <span className="truncate text-[12px] text-slate-500">{arquivo?.name || (empresas.find((cliente) => cliente.id === empresaId) && certificadoDaEmpresa(empresas.find((cliente) => cliente.id === empresaId)?.cnpj || "") ? "Usar o certificado desta sessão" : "Nenhum arquivo selecionado")}</span>
-              <input className="sr-only" type="file" accept=".pfx,.p12,application/x-pkcs12" onChange={(event) => setArquivo(event.target.files?.[0] || null)} />
-            </label>
-          </Field>
-          <Field label="Senha de acesso do certificado">
-            <input className={controlClass} type="password" autoComplete="new-password" value={senhaCertificado} onChange={(event) => setSenhaCertificado(event.target.value)} />
-          </Field>
+          {certificadoSalvo ? (
+            <p className="text-[12px] text-slate-500">Certificado salvo: {certificadoSalvo.nome}</p>
+          ) : (
+            <>
+              <Field label="Certificado digital (.pfx ou .p12)">
+                <label className="flex h-11 items-center gap-2 rounded-lg border border-card-line bg-white px-2">
+                  <span className="shrink-0 rounded-md border border-card-line px-2 py-1 text-[12px] font-semibold text-slate-800">Selecionar certificado</span>
+                  <span className="truncate text-[12px] text-slate-500">{arquivo?.name || "Nenhum arquivo selecionado"}</span>
+                  <input className="sr-only" type="file" accept=".pfx,.p12,application/x-pkcs12" onChange={(event) => setArquivo(event.target.files?.[0] || null)} />
+                </label>
+              </Field>
+              <Field label="Senha de acesso do certificado">
+                <input className={controlClass} type="password" autoComplete="new-password" value={senhaCertificado} onChange={(event) => setSenhaCertificado(event.target.value)} />
+              </Field>
+            </>
+          )}
           <DialogFooter>
             <Button type="button" disabled={buscando} onClick={() => void carregarPortal()}>{buscando ? "Carregando notas..." : "Carregar notas"}</Button>
           </DialogFooter>
@@ -270,15 +278,6 @@ export default function NotasPage() {
       <EditarNota nota={editar} onClose={() => setEditar(null)} />
     </section>
   )
-}
-
-function arquivoBase64(file: File) {
-  return file.arrayBuffer().then((buffer) => {
-    const bytes = new Uint8Array(buffer)
-    let binario = ""
-    for (let indice = 0; indice < bytes.length; indice += 1) binario += String.fromCharCode(bytes[indice])
-    return btoa(binario)
-  })
 }
 
 function EditarNota({ nota, onClose }: { nota: Nota | null; onClose: () => void }) {

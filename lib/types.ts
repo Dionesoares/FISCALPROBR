@@ -33,6 +33,8 @@ export type Cliente = {
   regime: Regime
   certificado_validade: string
   certificado_nome: string
+  certificado_conteudo: string
+  certificado_senha: string
   status: "ativo" | "arquivado"
   produtos: string[]
   plano_valor: number

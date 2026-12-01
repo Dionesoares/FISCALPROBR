@@ -135,7 +135,7 @@ export default function EmitirPage() {
       toast.error("Informe a alíquota aproximada do Simples Nacional.")
       return
     }
-    const guardado = certificadoDaEmpresa(emitente.cnpj)
+    const guardado = certificadoDaEmpresa(emitente.cnpj, emitente)
     const senha = senhaCertificado || guardado?.senha || ""
     if (!arquivo && !guardado) {
       toast.error("Selecione o certificado digital A1 da empresa.")
@@ -149,8 +149,8 @@ export default function EmitirPage() {
     const numero = proximoNumero(state, emitente.cnpj)
     setEnviando(true)
     try {
-      if (arquivo) await guardarCertificado(emitente.cnpj, arquivo, senha)
-      const certificado = arquivo ? await arquivoBase64(arquivo) : guardado?.base64 || ""
+      const guardadoNovo = arquivo ? await guardarCertificado(emitente.cnpj, arquivo, senha) : null
+      const certificado = guardadoNovo?.base64 || guardado?.base64 || ""
       const resposta = await fetch("/api/nfse/emitir", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -238,7 +238,13 @@ export default function EmitirPage() {
         transmitida_em: new Date().toISOString(),
         xml_conteudo: String(dados.xml),
       }
-      setState(() => ({ ...result.state, notas: result.state.notas.map((nota) => (nota.id === autorizada.id ? autorizada : nota)) }))
+      setState(() => ({
+        ...result.state,
+        clientes: guardadoNovo
+          ? result.state.clientes.map((cliente) => cliente.id === emitente.id ? { ...cliente, certificado_nome: guardadoNovo.nome, certificado_conteudo: guardadoNovo.base64, certificado_senha: guardadoNovo.senha } : cliente)
+          : result.state.clientes,
+        notas: result.state.notas.map((nota) => (nota.id === autorizada.id ? autorizada : nota)),
+      }))
       setSenhaCertificado("")
       toast.success(`NFS-e nº ${autorizada.numero} autorizada no ambiente nacional.`)
       router.push("/notas-emitidas")
@@ -254,15 +260,6 @@ export default function EmitirPage() {
     if (!limpo) return 0
     if (limpo.includes(",")) return Number(limpo.replace(/\./g, "").replace(",", ".")) || 0
     return Number(limpo) || 0
-  }
-
-  function arquivoBase64(file: File) {
-    return file.arrayBuffer().then((buffer) => {
-      const bytes = new Uint8Array(buffer)
-      let binario = ""
-      for (let indice = 0; indice < bytes.length; indice += 1) binario += String.fromCharCode(bytes[indice])
-      return btoa(binario)
-    })
   }
 
   return (
@@ -380,13 +377,17 @@ export default function EmitirPage() {
             <p className="text-[12px] text-muted-foreground">Ao emitir, a DPS é assinada com o certificado digital e enviada ao ambiente nacional. O painel do Emissor Nacional não é aberto. A nota só fica autorizada quando a Receita Federal devolver a chave.</p>
             <div className="rounded-xl border border-card-line bg-white p-3">
               <p className="text-[12px] font-semibold text-slate-800">Certificado digital da empresa</p>
-              <p className="mt-1 text-[12px] text-slate-500">{emitente && certificadoDaEmpresa(emitente.cnpj) ? `Certificado desta sessão: ${certificadoDaEmpresa(emitente.cnpj)?.nome}` : "Selecione o arquivo A1 usado na conexão com a Receita Federal."}</p>
-              <label className="mt-2 flex h-11 items-center gap-2 rounded-lg border border-card-line bg-white px-2">
-                <span className="shrink-0 rounded-md border border-card-line px-2 py-1 text-[12px] font-semibold text-slate-800">Selecionar certificado</span>
-                <span className="truncate text-[12px] text-slate-500">{arquivo?.name || "Usar o certificado já conferido nesta sessão"}</span>
-                <input className="sr-only" type="file" accept=".pfx,.p12,application/x-pkcs12" onChange={(event) => setArquivo(event.target.files?.[0] || null)} />
-              </label>
-              <input className={`${controlClass} mt-2`} type="password" autoComplete="new-password" placeholder="Senha de acesso do certificado" value={senhaCertificado} onChange={(event) => setSenhaCertificado(event.target.value)} />
+              <p className="mt-1 text-[12px] text-slate-500">{emitente && certificadoDaEmpresa(emitente.cnpj, emitente) ? `Certificado salvo: ${certificadoDaEmpresa(emitente.cnpj, emitente)?.nome}` : "Selecione o arquivo A1 da empresa. Ele fica salvo para as próximas emissões."}</p>
+              {!(emitente && certificadoDaEmpresa(emitente.cnpj, emitente)) && (
+                <>
+                  <label className="mt-2 flex h-11 items-center gap-2 rounded-lg border border-card-line bg-white px-2">
+                    <span className="shrink-0 rounded-md border border-card-line px-2 py-1 text-[12px] font-semibold text-slate-800">Selecionar certificado</span>
+                    <span className="truncate text-[12px] text-slate-500">{arquivo?.name || "Nenhum arquivo selecionado"}</span>
+                    <input className="sr-only" type="file" accept=".pfx,.p12,application/x-pkcs12" onChange={(event) => setArquivo(event.target.files?.[0] || null)} />
+                  </label>
+                  <input className={`${controlClass} mt-2`} type="password" autoComplete="new-password" placeholder="Senha de acesso do certificado" value={senhaCertificado} onChange={(event) => setSenhaCertificado(event.target.value)} />
+                </>
+              )}
             </div>
           </div>
         )}

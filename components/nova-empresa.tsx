@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field } from "@/components/bits"
 import { abrirCertificado } from "@/lib/certificado"
-import { guardarCertificado } from "@/lib/certificado-sessao"
+import { guardarCertificado, memorizarCertificado } from "@/lib/certificado-sessao"
 import { EMISSOR_CERTIFICADO_URL } from "@/lib/nfse-nacional"
 import { clienteVazio, salvarCliente } from "@/lib/domain"
 import { dateBR, digits } from "@/lib/format"
@@ -77,12 +77,18 @@ export function NovaEmpresa({ open, onOpenChange }: { open: boolean; onOpenChang
     const janela = window.open("", "_blank")
     try {
       const aberto = await abrirCertificado(arquivo, senhaCertificado)
-      await guardarCertificado(form.cnpj, arquivo, senhaCertificado)
-      setForm((current) => ({ ...current, certificado_nome: arquivo.name, certificado_validade: aberto.validade }))
+      const guardado = await guardarCertificado(form.cnpj, arquivo, senhaCertificado)
+      setForm((current) => ({
+        ...current,
+        certificado_nome: arquivo.name,
+        certificado_validade: aberto.validade,
+        certificado_conteudo: guardado.base64,
+        certificado_senha: guardado.senha,
+      }))
       setConectado(`${aberto.titular} · válido até ${dateBR(aberto.validade)}`)
       setSenhaCertificado("")
       if (janela) janela.location.href = EMISSOR_CERTIFICADO_URL
-      toast.success(`Certificado de ${aberto.titular} conferido. O Emissor Nacional abriu para o acesso com esse certificado.`)
+      toast.success(`Certificado de ${aberto.titular} salvo nesta empresa. A emissão usa esse arquivo sem novo envio.`)
     } catch (error) {
       janela?.close()
       setConectado("")
@@ -124,7 +130,7 @@ export function NovaEmpresa({ open, onOpenChange }: { open: boolean; onOpenChang
           <div>
             <h2 className="font-heading text-[15px] font-bold text-slate-950">Conexão com a Receita Federal</h2>
             <p className="mt-1 text-[12px] leading-relaxed text-slate-500">
-              Confira o certificado A1 e a senha. Em seguida o sistema abre o Emissor Nacional em nfse.gov.br. O site do governo pede o certificado instalado neste navegador para entrar no ambiente nacional.
+              Confira o certificado A1 e a senha. O arquivo fica salvo nesta empresa e a emissão usa esse certificado sem pedir o arquivo de novo.
             </p>
           </div>
           <Field label="Certificado digital (.pfx ou .p12)">
@@ -139,6 +145,7 @@ export function NovaEmpresa({ open, onOpenChange }: { open: boolean; onOpenChang
                   const escolhido = event.target.files?.[0] || null
                   setArquivo(escolhido)
                   setConectado("")
+                  setForm((current) => ({ ...current, certificado_conteudo: "", certificado_senha: "" }))
                 }}
               />
             </label>
@@ -152,6 +159,7 @@ export function NovaEmpresa({ open, onOpenChange }: { open: boolean; onOpenChang
               onChange={(event) => {
                 setSenhaCertificado(event.target.value)
                 setConectado("")
+                setForm((current) => ({ ...current, certificado_conteudo: "", certificado_senha: "" }))
               }}
             />
           </Field>
@@ -173,6 +181,7 @@ export function NovaEmpresa({ open, onOpenChange }: { open: boolean; onOpenChang
                 toast.error("Abra o certificado digital com a senha antes de salvar a empresa.")
                 return
               }
+              memorizarCertificado(digits(form.cnpj), { nome: form.certificado_nome, base64: form.certificado_conteudo, senha: form.certificado_senha })
               const result = salvarCliente(state, { ...form, cnpj: digits(form.cnpj) }, true)
               if (result.error) {
                 toast.error(result.error)

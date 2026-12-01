@@ -20,7 +20,7 @@ assert.deepEqual(chavesCanceladas(evento), [chave])
 
 const state = abrirSessao(createSeed(), "dione2010@gmail.com").state
 const cliente = { email: "empresa@exemplo.com", razao_social: "Traffic Clicks Ltda", cnpj: "12345678000195" }
-const comCliente = { ...state, clientes: [{ id: "c1", razao_social: cliente.razao_social, nome_fantasia: "", cnpj: cliente.cnpj, email: cliente.email, telefone: "", cidade: "Palmas", uf: "TO", im: "", cep: "", logradouro: "", numero: "", bairro: "", regime: "simples" as const, certificado_validade: "", certificado_nome: "", status: "ativo" as const, produtos: [], plano_valor: 0, situacao_pagamento: "sem_cobranca" as const, observacao: "", arquivado: false }], empresaId: "c1" }
+const comCliente = { ...state, clientes: [{ id: "c1", razao_social: cliente.razao_social, nome_fantasia: "", cnpj: cliente.cnpj, email: cliente.email, telefone: "", cidade: "Palmas", uf: "TO", im: "", cep: "", logradouro: "", numero: "", bairro: "", regime: "simples" as const, certificado_validade: "", certificado_nome: "", certificado_conteudo: "", certificado_senha: "", status: "ativo" as const, produtos: [], plano_valor: 0, situacao_pagamento: "sem_cobranca" as const, observacao: "", arquivado: false }], empresaId: "c1" }
 const importada = incorporarNotasPortal(comCliente, cliente, [nota!], [])
 assert.equal(importada.incluidas, 1)
 assert.equal(notasVisiveis(importada.state).length, 1)

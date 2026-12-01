@@ -455,6 +455,8 @@ export function clienteVazio(): Cliente {
     regime: "simples",
     certificado_validade: "",
     certificado_nome: "",
+    certificado_conteudo: "",
+    certificado_senha: "",
     status: "ativo",
     produtos: ["EMISSOR DE NFS-E"],
     plano_valor: 39.9,

@@ -1,6 +1,7 @@
 "use client"
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react"
+import { reidratarCertificados } from "@/lib/certificado-sessao"
 import { createSeed, STORAGE_KEY } from "@/lib/seed"
 import type { AppState } from "@/lib/types"
 
@@ -24,7 +25,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (raw) {
       try {
         const saved = JSON.parse(raw) as AppState
-        if (saved?.users && saved?.notas && saved?.clientes) setStateValue(saved)
+        if (saved?.users && saved?.notas && saved?.clientes) {
+          reidratarCertificados(saved.clientes)
+          setStateValue(saved)
+        }
       } catch {
         window.localStorage.removeItem(STORAGE_KEY)
       }
@@ -33,7 +37,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   useEffect(() => {
-    if (ready) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    if (!ready) return
+    reidratarCertificados(state.clientes)
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
   }, [ready, state])
 
   const value = useMemo<Store>(

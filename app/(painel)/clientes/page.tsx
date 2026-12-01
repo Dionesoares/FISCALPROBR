@@ -183,13 +183,19 @@ export default function ClientesPage() {
                       const janela = window.open("", "_blank")
                       void abrirCertificado(arquivo, senhaCertificado)
                         .then(async (aberto) => {
-                          await guardarCertificado(empresa.cnpj, arquivo, senhaCertificado)
-                          setEditando({ ...empresa, certificado_nome: arquivo.name, certificado_validade: aberto.validade })
+                          const guardado = await guardarCertificado(empresa.cnpj, arquivo, senhaCertificado)
+                          setEditando({
+                            ...empresa,
+                            certificado_nome: arquivo.name,
+                            certificado_validade: aberto.validade,
+                            certificado_conteudo: guardado.base64,
+                            certificado_senha: guardado.senha,
+                          })
                           setArquivo(null)
                           setSenhaCertificado("")
                           setConectadoAgora(`${aberto.titular} · válido até ${dateBR(aberto.validade)}`)
                           if (janela) janela.location.href = EMISSOR_CERTIFICADO_URL
-                          toast.success(`Certificado de ${aberto.titular} conferido. O Emissor Nacional abriu para o acesso com esse certificado.`)
+                          toast.success(`Certificado de ${aberto.titular} salvo nesta empresa. A emissão usa esse arquivo sem novo envio.`)
                         })
                         .catch((error: unknown) => {
                           janela?.close()

@@ -17,7 +17,7 @@ import type { Cliente } from "@/lib/types"
 import { cn } from "cn"
 
 const campo =
-  "h-11 w-full rounded-lg border border-card-line bg-white px-3 text-[13px] text-slate-800 outline-none transition focus:ring-2 focus:ring-[#5b9cf5]/30"
+  "h-11 w-full rounded-lg border-2 border-[#5b9cf5] bg-[#f4f8ff] px-3 text-[13px] text-slate-900 outline-none transition placeholder:text-slate-500 focus:border-[#2f6bff] focus:bg-white focus:ring-2 focus:ring-[#5b9cf5]/40"
 
 function diasCertificado(iso: string) {
   if (!iso) return null
@@ -200,8 +200,8 @@ export default function ClientesPage() {
                   </p>
                 </div>
                 <Field label="Certificado digital (.pfx ou .p12)">
-                  <label className="flex h-11 items-center gap-2 rounded-lg border border-card-line bg-white px-2">
-                    <span className="shrink-0 rounded-md border border-card-line px-2 py-1 text-[12px] font-semibold text-slate-800">Selecionar certificado</span>
+                  <label className="flex h-11 items-center gap-2 rounded-lg border-2 border-[#5b9cf5] bg-[#f4f8ff] px-2">
+                    <span className="shrink-0 rounded-md border-2 border-[#5b9cf5] bg-white px-2 py-1 text-[12px] font-semibold text-slate-800">Selecionar certificado</span>
                     <span className="truncate text-[12px] text-slate-500">{arquivo?.name || editando.certificado_nome || "Nenhum arquivo selecionado"}</span>
                     <input
                       className="sr-only"

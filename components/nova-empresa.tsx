@@ -14,7 +14,7 @@ import { useStore } from "@/lib/store"
 import type { Cliente } from "@/lib/types"
 
 const campo =
-  "h-11 w-full rounded-lg border border-card-line bg-white px-3 text-[13px] text-slate-800 outline-none transition file:mr-3 file:rounded-md file:border file:border-card-line file:bg-white file:px-2 file:py-1 file:text-[12px] file:font-semibold focus:ring-2 focus:ring-[#5b9cf5]/30"
+  "h-11 w-full rounded-lg border border-[#5b9cf5] bg-white px-3 text-[13px] text-slate-800 outline-none transition file:mr-3 file:rounded-md file:border file:border-[#5b9cf5] file:bg-white file:px-2 file:py-1 file:text-[12px] file:font-semibold focus:border-[#2f6bff] focus:ring-2 focus:ring-[#5b9cf5]/30"
 
 export function NovaEmpresa({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { state, setState } = useStore()
@@ -134,8 +134,8 @@ export function NovaEmpresa({ open, onOpenChange }: { open: boolean; onOpenChang
             </p>
           </div>
           <Field label="Certificado digital (.pfx ou .p12)">
-            <label className="flex h-11 items-center gap-2 rounded-lg border border-card-line bg-white px-2">
-              <span className="shrink-0 rounded-md border border-card-line px-2 py-1 text-[12px] font-semibold text-slate-800">Selecionar certificado</span>
+            <label className="flex h-11 items-center gap-2 rounded-lg border border-[#5b9cf5] bg-white px-2">
+              <span className="shrink-0 rounded-md border border-[#5b9cf5] px-2 py-1 text-[12px] font-semibold text-slate-800">Selecionar certificado</span>
               <span className="truncate text-[12px] text-slate-500">{arquivo?.name || "Nenhum arquivo selecionado"}</span>
               <input
                 className="sr-only"

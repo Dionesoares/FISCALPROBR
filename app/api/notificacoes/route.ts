@@ -19,15 +19,24 @@ export async function POST(request: Request) {
   if (nome.length < 2 || !email.includes("@")) {
     return Response.json({ error: "Informe o nome e um e-mail válido." }, { status: 400 })
   }
-  const notificacao = criarNotificacao({ nome, email, telefone, empresa, plano })
-  return Response.json({ notificacao })
+  try {
+    const notificacao = criarNotificacao({ nome, email, telefone, empresa, plano })
+    return Response.json({ notificacao })
+  } catch (error) {
+    return Response.json({ error: error instanceof Error ? error.message : "Não foi possível registrar o contato." }, { status: 500 })
+  }
 }
 
 export async function PATCH(request: Request) {
   if (!pedidoAdmin(request)) return Response.json({ error: "Entre de novo como administrador para atualizar a notificação." }, { status: 401 })
   const body = await request.json().catch(() => null) as { id?: string; status?: "novo" | "contatado" | "cadastrado" } | null
   if (!body?.id || !body.status) return Response.json({ error: "Notificação inválida." }, { status: 400 })
-  const notificacao = atualizarNotificacao(body.id, body.status)
+  let notificacao
+  try {
+    notificacao = atualizarNotificacao(body.id, body.status)
+  } catch (error) {
+    return Response.json({ error: error instanceof Error ? error.message : "Não foi possível atualizar a notificação." }, { status: 500 })
+  }
   if (!notificacao) return Response.json({ error: "Notificação não encontrada." }, { status: 404 })
   return Response.json({ notificacao })
 }

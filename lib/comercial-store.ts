@@ -29,8 +29,12 @@ function ler(): Arquivo {
 }
 
 function gravar(conteudo: Arquivo) {
-  mkdirSync(join(process.cwd(), "data"), { recursive: true })
-  writeFileSync(arquivo, JSON.stringify(conteudo, null, 2))
+  try {
+    mkdirSync(join(process.cwd(), "data"), { recursive: true })
+    writeFileSync(arquivo, JSON.stringify(conteudo, null, 2))
+  } catch {
+    throw new Error("Este servidor não consegue guardar o arquivo de pagamentos. Os links e as notificações ficam em data/comercial.json no servidor que permanece ligado.")
+  }
 }
 
 export function linksDePagamento() {

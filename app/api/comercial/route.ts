@@ -31,6 +31,10 @@ export async function PUT(request: Request) {
     if (url.protocol !== "https:") return Response.json({ error: `O link do plano ${plano.nome} precisa começar com https.` }, { status: 400 })
     links[plano.id] = url.toString()
   }
-  salvarLinks(links)
+  try {
+    salvarLinks(links)
+  } catch (error) {
+    return Response.json({ error: error instanceof Error ? error.message : "Não foi possível salvar os links." }, { status: 500 })
+  }
   return Response.json({ links })
 }

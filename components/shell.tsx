@@ -41,7 +41,7 @@ const adminMenu: Group[] = [
     icon: FileText,
     items: [
       { href: "/emitir-nfse", label: "Emitir NFS-e", icon: FileText },
-      { href: "/notas-emitidas", label: "Notas emitidas", icon: FileCheck2 },
+      { href: "/notas-emitidas", label: "Gestão fiscal", icon: FileCheck2 },
     ],
   },
   {
@@ -77,7 +77,7 @@ const clienteMenu: Group[] = [
     icon: FileText,
     items: [
       { href: "/emitir-nfse", label: "Emitir NFS-e", icon: FileText },
-      { href: "/notas-emitidas", label: "Notas emitidas", icon: FileCheck2 },
+      { href: "/notas-emitidas", label: "Gestão fiscal", icon: FileCheck2 },
     ],
   },
   {
@@ -94,7 +94,7 @@ const clienteMenu: Group[] = [
 const titles: Record<string, [string, string]> = {
   "/dashboard": ["Início", "Acompanhe as notas emitidas por todas as empresas."],
   "/emitir-nfse": ["Emitir NFS-e", "Nota fiscal de serviço pelo emissor nacional"],
-  "/notas-emitidas": ["Notas emitidas", "Transmissão, cancelamento, PDF e XML das NFS-e"],
+  "/notas-emitidas": ["Gestão fiscal", "NFS-e emitidas, com PDF e XML"],
   "/vendas": ["Vendas", "Vendas registradas no mês"],
   "/produtos": ["Produtos", "Seus preços e produtos por cliente"],
   "/planos": ["Planos e cobranças", "Valores, vencimentos e links de pagamento"],
@@ -468,7 +468,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         <main className="px-4 pb-8 md:px-6">
-          {pathname !== "/dashboard" && (
+          {pathname !== "/dashboard" && pathname !== "/notas-emitidas" && (
             <div className="mb-4">
               <h1 className="font-heading text-[26px] font-bold tracking-tight text-slate-950">{pathname.startsWith("/clientes") && role === "cliente" ? "Minha empresa" : title}</h1>
               <p className="text-[13px] text-slate-500">{subtitle}</p>

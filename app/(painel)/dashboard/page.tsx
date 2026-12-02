@@ -55,7 +55,7 @@ export default function DashboardPage() {
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (
-          <article key={card.label} className="flex items-center justify-between rounded-2xl border border-[#e7e9ef] bg-white px-5 py-4">
+          <article key={card.label} className="flex items-center justify-between rounded-2xl border-2 border-[#5b9cf5] bg-white px-5 py-4 shadow-[0_12px_28px_-14px_rgba(47,107,255,0.55)]">
             <div>
               <p className="text-[13px] text-slate-500">{card.label}</p>
               <p className="mt-3 font-heading text-[26px] font-bold tracking-tight text-slate-950">{card.value}</p>
@@ -66,7 +66,7 @@ export default function DashboardPage() {
           </article>
         ))}
       </div>
-      <section className="rounded-2xl border border-[#e7e9ef] bg-white">
+      <section className="rounded-2xl border-2 border-[#5b9cf5] bg-white shadow-[0_12px_28px_-14px_rgba(47,107,255,0.45)]">
         <div className="flex items-center justify-between gap-3 border-b border-[#f0f2f6] px-5 py-3">
           <h2 className="text-[15px] font-semibold text-slate-800">Últimas emissões</h2>
           <div className="flex items-center gap-2">

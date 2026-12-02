@@ -113,12 +113,11 @@ function railDe(role: "admin" | "contador" | "cliente"): Group[] {
   const ajustes: Item[] = [{ href: "/configuracoes", label: "Configurações", icon: Settings }]
   if (role !== "cliente") ajustes.unshift({ href: "/planos", label: "Planos e cobranças", icon: Settings })
   if (role === "admin") ajustes.push({ href: "/notificacoes", label: "Notificações", icon: Settings })
-  const empresasBase = role === "cliente" ? clienteMenu[2] : adminMenu[4]
-  const empresas = { ...empresasBase, items: empresasBase.items.filter((item) => item.href === "/clientes") }
+  const empresas = { ...adminMenu[4], items: adminMenu[4].items.filter((item) => item.href === "/clientes") }
   return [
     adminMenu[0],
     role === "cliente" ? clienteMenu[1] : adminMenu[1],
-    empresas,
+    ...(role === "cliente" ? [] : [empresas]),
     { id: "ajustes", label: "Ajustes", icon: Settings, items: ajustes },
   ]
 }

@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
 import { ChevronDown } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -28,8 +29,12 @@ function diasCertificado(iso: string) {
 
 export default function ClientesPage() {
   const { state, setState } = useStore()
+  const router = useRouter()
   const user = currentUser(state)
   const escritorio = ehEscritorio(user)
+  useEffect(() => {
+    if (user && !escritorio) router.replace("/dashboard")
+  }, [user, escritorio, router])
   const principal = user?.role === "admin"
   const carteira = clientesDoEscritorio(state)
   const [arquivados, setArquivados] = useState(false)
@@ -49,6 +54,7 @@ export default function ClientesPage() {
     setArquivo(null)
     setConectadoAgora("")
   }, [editando?.id])
+  if (user && !escritorio) return null
   const lista = carteira
     .filter((cliente) => cliente.arquivado === arquivados)
     .filter((cliente) => `${cliente.razao_social} ${cliente.cnpj} ${cliente.cidade}`.toLowerCase().includes(busca.toLowerCase()))

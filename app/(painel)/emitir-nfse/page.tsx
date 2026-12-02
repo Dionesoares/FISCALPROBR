@@ -44,7 +44,7 @@ type Form = {
 }
 
 const campo =
-  "h-9 w-full rounded-lg border border-card-line bg-card px-2.5 text-[13px] outline-none transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-primary/20"
+  "h-9 w-full rounded-lg border border-[#5b9cf5] bg-card px-2.5 text-[13px] outline-none transition placeholder:text-muted-foreground/70 focus:border-[#2f6bff] focus:ring-2 focus:ring-[#5b9cf5]/30"
 
 const inicial: Form = {
   semTomador: false,
@@ -420,8 +420,8 @@ export default function EmitirPage() {
             <div className="rounded-xl border border-card-line bg-white p-3">
               <p className="text-[12px] font-semibold text-slate-800">Certificado digital da empresa</p>
               <p className="mt-1 text-[12px] text-slate-500">{emitente && certificadoDaEmpresa(emitente.cnpj, emitente) ? `Certificado salvo: ${certificadoDaEmpresa(emitente.cnpj, emitente)?.nome}. A emissão usa esse arquivo sem novo envio.` : "Selecione o arquivo A1, informe a senha e salve o certificado nesta empresa."}</p>
-              <label className="mt-2 flex h-11 items-center gap-2 rounded-lg border border-card-line bg-white px-2">
-                <span className="shrink-0 rounded-md border border-card-line px-2 py-1 text-[12px] font-semibold text-slate-800">Selecionar certificado</span>
+              <label className="mt-2 flex h-11 items-center gap-2 rounded-lg border border-[#5b9cf5] bg-white px-2">
+                <span className="shrink-0 rounded-md border border-[#5b9cf5] px-2 py-1 text-[12px] font-semibold text-slate-800">Selecionar certificado</span>
                 <span className="truncate text-[12px] text-slate-500">{arquivo?.name || "Nenhum arquivo selecionado"}</span>
                 <input className="sr-only" type="file" accept=".pfx,.p12,application/x-pkcs12" onChange={(event) => setArquivo(event.target.files?.[0] || null)} />
               </label>

@@ -9,7 +9,7 @@ import { controlClass, EmptyState, Field } from "@/components/bits"
 import { abrirCertificado } from "@/lib/certificado"
 import { guardarCertificado } from "@/lib/certificado-sessao"
 import { EMISSOR_CERTIFICADO_URL } from "@/lib/nfse-nacional"
-import { clienteVazio, currentUser, salvarCliente } from "@/lib/domain"
+import { acessoBloqueado, clienteVazio, currentUser, salvarCliente } from "@/lib/domain"
 import { dateBR, digits, formatCnpj, money } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import type { Cliente } from "@/lib/types"
@@ -82,6 +82,26 @@ export default function ClientesPage() {
                   <div className="text-right text-[12px]">
                     <div className="font-semibold">{money(cliente.plano_valor)} / mês</div>
                     <div className="capitalize text-muted-foreground">{cliente.situacao_pagamento.replace("_", " ")}</div>
+                    {admin && (
+                      <label className="mt-2 flex items-start justify-end gap-2 text-left text-[12px] text-slate-700">
+                        <input
+                          type="checkbox"
+                          className="mt-0.5"
+                          checked={Boolean(cliente.cancelar_acesso_vencido)}
+                          onChange={() => {
+                            const ligado = !cliente.cancelar_acesso_vencido
+                            setState((current) => ({
+                              ...current,
+                              clientes: current.clientes.map((item) => item.id === cliente.id ? { ...item, cancelar_acesso_vencido: ligado } : item),
+                            }))
+                            const bloqueado = ligado && acessoBloqueado({ ...state, clientes: state.clientes.map((item) => item.id === cliente.id ? { ...item, cancelar_acesso_vencido: true } : item) }, { ...cliente, cancelar_acesso_vencido: true })
+                            toast.success(bloqueado ? "Acesso cancelado: o plano desta empresa está vencido." : ligado ? "O acesso será cancelado quando o plano vencer." : "O acesso permanece ativo mesmo com o plano vencido.")
+                          }}
+                        />
+                        <span>Cancelar o acesso ao vencer o plano</span>
+                      </label>
+                    )}
+                    {admin && acessoBloqueado(state, cliente) && <p className="mt-1 font-medium text-red-600">Acesso cancelado: plano vencido</p>}
                     <div className={dias !== null && dias < 30 ? "text-amber-700" : "text-muted-foreground"}>
                       {cliente.certificado_nome ? cliente.certificado_nome : "Sem certificado"}
                       {cliente.certificado_validade ? (dias !== null && dias < 0 ? ` · vencido há ${Math.abs(dias)} dias` : ` · válido até ${dateBR(cliente.certificado_validade)}`) : ""}
@@ -154,6 +174,7 @@ export default function ClientesPage() {
                 </select>
               </Field>
               <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={convidar} onChange={(event) => setConvidar(event.target.checked)} /> Convidar este e-mail para acessar o painel do cliente</label>
+              <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={Boolean(editando.cancelar_acesso_vencido)} onChange={(event) => setEditando({ ...editando, cancelar_acesso_vencido: event.target.checked })} /> Cancelar o acesso ao vencer o plano</label>
               <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={editando.arquivado} onChange={(event) => setEditando({ ...editando, arquivado: event.target.checked, status: event.target.checked ? "arquivado" : "ativo" })} /> Arquivar cliente</label>
               <section className="space-y-3 rounded-xl border border-card-line bg-white p-4 sm:col-span-2">
                 <div>

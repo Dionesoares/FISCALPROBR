@@ -74,9 +74,31 @@ export function resumoDashboard(state: AppState, periodo: Periodo, today = new D
   }
 }
 
+export function planoVencido(state: AppState, cliente: Cliente, today = new Date()) {
+  const hoje = new Date(today)
+  hoje.setHours(12, 0, 0, 0)
+  return state.cobrancas.some((item) => {
+    if (item.cliente_email !== cliente.email) return false
+    if (item.status === "paga" || item.status === "cancelada") return false
+    if (!item.vencimento) return false
+    const vencimento = new Date(`${item.vencimento.slice(0, 10)}T12:00:00`)
+    return vencimento.getTime() < hoje.getTime()
+  })
+}
+
+export function acessoBloqueado(state: AppState, cliente: Cliente, today = new Date()) {
+  return Boolean(cliente.cancelar_acesso_vencido) && planoVencido(state, cliente, today)
+}
+
+const ACESSO_VENCIDO = "O acesso desta empresa foi cancelado porque o plano venceu."
+
 export function abrirSessao(state: AppState, email: string): { state: AppState; error?: string } {
   const user = state.users.find((item) => item.email.toLowerCase() === email.trim().toLowerCase())
   if (!user) return { state, error: "Conta não encontrada" }
+  if (user.role === "cliente") {
+    const cliente = state.clientes.find((item) => item.id === user.clienteId) || state.clientes.find((item) => item.email.toLowerCase() === user.email)
+    if (cliente && acessoBloqueado(state, cliente)) return { state, error: ACESSO_VENCIDO }
+  }
   return { state: { ...state, sessionEmail: user.email, empresaId: user.role === "admin" ? "" : user.clienteId || "" } }
 }
 
@@ -461,6 +483,7 @@ export function clienteVazio(): Cliente {
     produtos: ["EMISSOR DE NFS-E"],
     plano_valor: 39.9,
     situacao_pagamento: "sem_cobranca",
+    cancelar_acesso_vencido: false,
     observacao: "",
     arquivado: false,
   }

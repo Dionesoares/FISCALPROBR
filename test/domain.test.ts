@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { createSeed } from "../lib/seed"
-import { abrirSessao, apurarCreditos, cancelarNota, criarNota, excluirNota, login, notasVisiveis, transmitir } from "../lib/domain"
+import { abrirSessao, acessoBloqueado, apurarCreditos, cancelarNota, clienteVazio, criarNota, excluirNota, login, notasVisiveis, transmitir } from "../lib/domain"
 
 const seed = createSeed()
 assert.equal(seed.clientes.length, 0)
@@ -63,5 +63,16 @@ assert.equal(cancelada.state.notas.find((nota) => nota.id === criada.nota?.id)?.
 
 const creditos = apurarCreditos(cancelada.state, "empresa@exemplo.com")
 assert.equal(creditos.aliquota, 0.264)
+
+const empresa = { ...clienteVazio(), id: "c1", razao_social: "Empresa Exemplo Ltda", cnpj: "12345678000195", email: "empresa@exemplo.com", cancelar_acesso_vencido: true }
+const comAcesso = {
+  ...seed,
+  clientes: [empresa],
+  users: [{ id: "u1", nome: "Empresa", email: empresa.email, senha: "cliente", role: "cliente" as const, clienteId: "c1" }],
+  cobrancas: [{ id: "cob", cliente_email: empresa.email, plano_nome: "Mensal", valor: 39.9, vencimento: "2020-01-01", status: "pendente" as const, stripe_link: "", observacao: "", pago_em: "" }],
+}
+assert.equal(acessoBloqueado(comAcesso, empresa), true)
+assert.equal(login(comAcesso, empresa.email, "cliente").error, "O acesso desta empresa foi cancelado porque o plano venceu.")
+assert.equal(login({ ...comAcesso, clientes: [{ ...empresa, cancelar_acesso_vencido: false }] }, empresa.email, "cliente").state.sessionEmail, empresa.email)
 
 console.log("domain ok")

@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Building2, Lock, Mail, UserRound } from "lucide-react"
 import { toast } from "sonner"
 import { abrirSessao, login } from "@/lib/domain"
@@ -19,6 +19,12 @@ export default function LoginPage() {
   const [senha, setSenha] = useState("")
   const [enviando, setEnviando] = useState(false)
   const cliente = perfil === "cliente"
+
+  useEffect(() => {
+    if (window.sessionStorage.getItem("fiscalprobr-acesso") !== "plano") return
+    window.sessionStorage.removeItem("fiscalprobr-acesso")
+    toast.error("O acesso desta empresa foi cancelado porque o plano venceu.")
+  }, [])
 
   async function entrar(event: React.FormEvent) {
     event.preventDefault()

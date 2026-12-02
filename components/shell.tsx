@@ -23,7 +23,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { NovaEmpresa } from "@/components/nova-empresa"
-import { currentUser, empresaEmFoco } from "@/lib/domain"
+import { acessoBloqueado, currentUser, empresaEmFoco } from "@/lib/domain"
 import { formatCnpj } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import { cn } from "cn"
@@ -201,8 +201,18 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const carteira = `${ativas.length} empresas na carteira`
 
   useEffect(() => {
-    if (ready && !user) router.replace("/login")
-  }, [ready, user, router])
+    if (!ready) return
+    if (user?.role === "cliente") {
+      const cliente = state.clientes.find((item) => item.id === user.clienteId) || state.clientes.find((item) => item.email === user.email)
+      if (cliente && acessoBloqueado(state, cliente)) {
+        window.sessionStorage.setItem("fiscalprobr-acesso", "plano")
+        setState((current) => ({ ...current, sessionEmail: null }))
+        router.replace("/login")
+        return
+      }
+    }
+    if (!user && pathname !== "/login") router.replace("/login")
+  }, [ready, user, router, state, setState, pathname])
 
   if (!ready || !user) {
     return <div className="grid min-h-screen place-items-center bg-[#f4f6fb] text-sm text-slate-500">Abrindo o painel...</div>

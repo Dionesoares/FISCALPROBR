@@ -39,6 +39,7 @@ export type Cliente = {
   produtos: string[]
   plano_valor: number
   situacao_pagamento: SituacaoPagamento
+  cancelar_acesso_vencido: boolean
   observacao: string
   arquivado: boolean
 }

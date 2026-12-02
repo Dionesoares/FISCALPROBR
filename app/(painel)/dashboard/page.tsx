@@ -2,48 +2,48 @@
 
 import Link from "next/link"
 import { useMemo, useState } from "react"
-import { Ban, Building2, Clock3, FileText, Plus, Wallet } from "lucide-react"
+import { Ban, CheckCircle2, Clock3, FileText, Inbox } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { controlClass } from "@/components/bits"
-import { NovaEmpresa } from "@/components/nova-empresa"
-import { criarNota, empresaEmFoco, resumoDashboard } from "@/lib/domain"
-import { EMISSOR_CERTIFICADO_URL } from "@/lib/nfse-nacional"
-import { formatCnpj, money, parseMoney, todayISO } from "@/lib/format"
+import { criarNota, empresaEmFoco, noPeriodo, notasVisiveis, resumoDashboard } from "@/lib/domain"
+import { dateBR, money, parseMoney, todayISO } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import type { Cliente, Periodo, TipoNota } from "@/lib/types"
 
 const tipos: TipoNota[] = ["NFS-e", "NF-e", "NFC-e", "CT-e"]
 
 export default function DashboardPage() {
-  const { state, setState } = useStore()
+  const { state } = useStore()
   const [periodo, setPeriodo] = useState<Periodo>("mes")
-  const [empresaOpen, setEmpresaOpen] = useState(false)
   const [loteOpen, setLoteOpen] = useState(false)
   const userAdmin = state.users.find((user) => user.email === state.sessionEmail)?.role === "admin"
   const empresa = empresaEmFoco(state)
   const resumo = resumoDashboard(state, periodo)
-  const nome = empresa ? (userAdmin ? empresa.razao_social : empresa.nome_fantasia || empresa.razao_social) : userAdmin ? "todas as empresas" : "sua empresa"
-  const ativas = state.clientes.filter((item) => !item.arquivado)
+  const nome = empresa ? empresa.razao_social : userAdmin ? "todas as empresas" : "sua empresa"
+  const emissoes = notasVisiveis(state)
+    .filter((nota) => nota.tipo === "NFS-e" && nota.direcao === "saida" && noPeriodo(nota.emissao, periodo))
+    .sort((a, b) => String(b.emissao).localeCompare(String(a.emissao)))
+    .slice(0, 6)
   const cards = [
-    { label: "NFS-e emitidas", value: String(resumo.quantidade), hint: "notas autorizadas", icon: FileText, tone: "bg-[#e8f1ff] text-[#2f6bff]" },
-    { label: "Valor total emitido", value: money(resumo.valor), hint: "soma das notas autorizadas", icon: Wallet, tone: "bg-emerald-50 text-emerald-600" },
-    { label: "NFS-e canceladas", value: String(resumo.canceladas), hint: "canceladas no período", icon: Ban, tone: "bg-red-50 text-red-500" },
-    { label: "Em processamento", value: String(resumo.processamento), hint: "aguardando retorno", icon: Clock3, tone: "bg-amber-50 text-amber-500" },
+    { label: "NFS-e emitidas", value: String(resumo.quantidade), icon: CheckCircle2, tone: "text-emerald-500" },
+    { label: "Valor total emitido", value: money(resumo.valor), icon: FileText, tone: "text-[#2f6bff]" },
+    { label: "NFS-e canceladas", value: String(resumo.canceladas), icon: Ban, tone: "text-red-500" },
+    { label: "Em processamento", value: String(resumo.processamento), icon: Clock3, tone: "text-[#2f6bff]" },
   ]
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-heading text-[28px] font-bold tracking-tight text-slate-950">Início</h1>
-          <p className="text-[13.5px] text-slate-500">Acompanhe as notas emitidas por {nome}.</p>
+          <h1 className="font-heading text-[26px] font-bold tracking-tight text-slate-950">Visão geral</h1>
+          <p className="text-[13px] text-slate-500">Acompanhe suas emissões e tenha uma visão completa da sua rotina fiscal. - {nome}</p>
         </div>
         <select
           value={periodo}
           onChange={(event) => setPeriodo(event.target.value as Periodo)}
-          className="h-10 rounded-xl border border-card-line bg-white px-3 text-[13px] font-medium text-slate-800"
+          className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 shadow-sm"
           aria-label="Período"
         >
           <option value="mes">Este mês</option>
@@ -52,85 +52,48 @@ export default function DashboardPage() {
           <option value="tudo">Todo o período</option>
         </select>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {userAdmin && (
-          <label className="inline-flex h-11 items-center gap-2 rounded-full border border-card-line bg-white py-1 pl-1.5 pr-3 text-slate-800">
-            <span className="flex size-8 items-center justify-center rounded-full bg-[#e8f1ff] text-[#2f6bff]">
-              <Building2 className="size-4" />
-            </span>
-            <span className="leading-tight">
-              <select
-                value={state.empresaId}
-                onChange={(event) => setState((current) => ({ ...current, empresaId: event.target.value }))}
-                className="block max-w-[180px] bg-transparent text-[13px] font-semibold outline-none"
-                aria-label="Empresa"
-              >
-                <option value="">Todas as empresas</option>
-                {ativas.map((item) => (
-                  <option key={item.id} value={item.id}>{item.razao_social}</option>
-                ))}
-              </select>
-              <span className="block text-[10px] text-slate-400">
-                {empresa ? empresa.cidade : `${ativas.length} empresas na carteira`}
-              </span>
-            </span>
-          </label>
-        )}
-        {!userAdmin && empresa && (
-          <div className="inline-flex h-11 items-center gap-2 rounded-full border border-card-line bg-white py-1 pl-1.5 pr-3">
-            <span className="flex size-8 items-center justify-center rounded-full bg-[#e8f1ff] text-[#2f6bff]">
-              <Building2 className="size-4" />
-            </span>
-            <span className="leading-tight">
-              <span className="block text-[13px] font-semibold text-slate-900">{empresa.nome_fantasia || empresa.razao_social}</span>
-              <span className="block text-[10px] text-slate-400">{formatCnpj(empresa.cnpj)}</span>
-            </span>
-          </div>
-        )}
-        {userAdmin && (
-          <button
-            type="button"
-            onClick={() => setEmpresaOpen(true)}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-card-line bg-white px-3 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
-          >
-            <Building2 className="size-3.5" />
-            Cadastrar empresa
-          </button>
-        )}
-        <Link
-          href="/emitir-nfse"
-          className="inline-flex h-10 items-center gap-1.5 rounded-full border border-card-line bg-[#2f6bff] px-3.5 text-[13px] font-semibold text-white hover:bg-[#2458d6]"
-        >
-          <Plus className="size-3.5" />
-          Nova NFS-e
-        </Link>
-        <button
-          type="button"
-          onClick={() => setLoteOpen(true)}
-          className="inline-flex h-10 items-center rounded-full border border-card-line bg-white px-3.5 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
-        >
-          {userAdmin ? "Gerar notas em grupo" : "Notas em grupo"}
-        </button>
-        <a href={EMISSOR_CERTIFICADO_URL} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 text-[13px] font-semibold text-emerald-600 hover:bg-emerald-50">
-          <span className="size-2 rounded-full bg-emerald-500" />
-          Emissor Nacional
-        </a>
-      </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (
-          <article key={card.label} className="flex items-center justify-between rounded-2xl border border-card-line bg-white px-4 py-4">
+          <article key={card.label} className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-sm">
             <div>
               <p className="text-[13px] text-slate-500">{card.label}</p>
-              <p className="mt-1 font-heading text-[26px] font-bold tracking-tight text-slate-950">{card.value}</p>
-              <p className="text-[12px] text-slate-400">{card.hint}</p>
+              <p className="mt-2 font-heading text-[28px] font-bold tracking-tight text-slate-950">{card.value}</p>
             </div>
-            <span className={`flex size-10 items-center justify-center rounded-xl ${card.tone}`}>
-              <card.icon className="size-5" />
-            </span>
+            <card.icon className={`size-5 ${card.tone}`} />
           </article>
         ))}
       </div>
-      {userAdmin && <NovaEmpresa open={empresaOpen} onOpenChange={setEmpresaOpen} />}
+      <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
+          <h2 className="text-[15px] font-semibold text-slate-900">Últimas emissões</h2>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setLoteOpen(true)} className="hidden h-8 items-center rounded-lg border border-slate-200 px-2.5 text-[12px] font-medium text-slate-600 hover:bg-slate-50 sm:inline-flex">
+              {userAdmin ? "Gerar notas em grupo" : "Notas em grupo"}
+            </button>
+            <Link href="/notas-emitidas" className="inline-flex h-8 items-center rounded-lg border border-slate-200 px-2.5 text-[12px] font-medium text-slate-600 hover:bg-slate-50">
+              Ver todas as NFS-e
+            </Link>
+          </div>
+        </div>
+        {emissoes.length === 0 ? (
+          <div className="grid place-items-center px-4 py-16 text-center">
+            <Inbox className="size-8 text-slate-300" />
+            <p className="mt-3 text-[13px] text-slate-500">Nenhuma NFS-e encontrada neste período.</p>
+          </div>
+        ) : (
+          <ul>
+            {emissoes.map((nota) => (
+              <li key={nota.id} className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 text-[13px] last:border-b-0">
+                <div>
+                  <p className="font-medium text-slate-900">NFS-e {nota.numero} · {nota.tomador || "Consumidor não identificado"}</p>
+                  <p className="text-[12px] text-slate-400">{dateBR(nota.emissao)} · {nota.situacao}</p>
+                </div>
+                <p className="font-semibold text-slate-900">{money(nota.valor)}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <Lote open={loteOpen} onOpenChange={setLoteOpen} empresa={empresa} />
     </div>
   )

@@ -11,7 +11,6 @@ import {
   FileText,
   CircleHelp,
   House,
-  LayoutGrid,
   LogOut,
   Maximize2,
   Menu,
@@ -25,7 +24,6 @@ import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { NovaEmpresa } from "@/components/nova-empresa"
 import { currentUser, empresaEmFoco } from "@/lib/domain"
-import { EMISSOR_CERTIFICADO_URL } from "@/lib/nfse-nacional"
 import { formatCnpj } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import { cn } from "cn"
@@ -34,7 +32,7 @@ type Item = { href: string; label: string; icon: typeof House }
 type Group = { id: string; label: string; icon: typeof House; href?: string; items: Item[] }
 
 const adminMenu: Group[] = [
-  { id: "inicio", label: "Início", icon: House, items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutGrid }] },
+  { id: "inicio", label: "Início", icon: House, href: "/dashboard", items: [] },
   {
     id: "nfse",
     label: "NFS-e",
@@ -63,7 +61,7 @@ const adminMenu: Group[] = [
 ]
 
 const clienteMenu: Group[] = [
-  { id: "inicio", label: "Início", icon: House, items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutGrid }] },
+  { id: "inicio", label: "Início", icon: House, href: "/dashboard", items: [] },
   {
     id: "nfse",
     label: "NFS-e",
@@ -122,63 +120,48 @@ function Nav({
   onSair?: () => void
 }) {
   const groups = role === "admin" ? adminMenu : clienteMenu
-  const [open, setOpen] = useState<string[]>(groups.map((group) => group.id))
+  const atual = groups.find((group) => group.items.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`)))?.id
+  const [open, setOpen] = useState<string[]>(atual ? [atual] : [])
+  const itemClass = (on: boolean) => cn(
+    "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[14px]",
+    on ? "bg-[#eef3ff] font-medium text-[#2f6bff]" : "text-slate-600 hover:bg-slate-50",
+  )
   return (
-    <div className="flex h-full w-[240px] flex-col bg-white">
-      <div className="flex items-center gap-2.5 px-4 pb-3 pt-4">
-        <img src="/logo-mark.png" alt="" className="size-9 shrink-0 object-contain" />
-        <div className="leading-tight">
-          <div className="font-heading text-[14px] font-extrabold tracking-tight text-slate-950">FISCALPROBR</div>
-          <div className="text-[8px] font-semibold uppercase tracking-[0.16em] text-slate-400">Emissor de NFS-e</div>
-        </div>
+    <div className="flex h-full w-[220px] flex-col bg-white">
+      <div className="px-5 pb-4 pt-5">
+        <img src="/logo-mark.png" alt="FISCALPROBR" className="size-10 object-contain" />
       </div>
-      <nav className="flex-1 overflow-y-auto px-2.5 pb-4">
+      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3">
         {groups.map((group) => {
           const Icon = group.icon
           const expanded = open.includes(group.id)
           if (group.href) {
             const on = pathname === group.href || pathname.startsWith(`${group.href}/`)
             return (
-              <Link
-                key={group.id}
-                href={group.href}
-                onClick={onNavigate}
-                className={cn(
-                  "mb-0.5 flex w-full items-center gap-2.5 rounded-lg border border-card-line px-2.5 py-2 text-[13px] font-semibold",
-                  on ? "bg-[#e8f1ff] text-[#2f6bff]" : "text-slate-800 hover:bg-slate-50",
-                )}
-              >
-                <Icon className={cn("size-4", on ? "text-[#2f6bff]" : "text-slate-500")} />
-                <span className="flex-1 text-left">{group.label}</span>
+              <Link key={group.id} href={group.href} onClick={onNavigate} className={itemClass(on)}>
+                <Icon className="size-4" />
+                <span className="truncate">{group.label}</span>
               </Link>
             )
           }
           return (
-            <div key={group.id} className="mb-0.5">
+            <div key={group.id}>
               <button
                 type="button"
                 onClick={() => setOpen((current) => (current.includes(group.id) ? current.filter((id) => id !== group.id) : [...current, group.id]))}
-                className="flex w-full items-center gap-2.5 rounded-lg border border-card-line px-2.5 py-2 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
+                className={itemClass(false)}
               >
-                <Icon className="size-4 text-slate-500" />
-                <span className="flex-1 text-left">{group.label}</span>
+                <Icon className="size-4" />
+                <span className="flex-1 truncate">{group.label}</span>
                 <ChevronDown className={cn("size-3.5 text-slate-400 transition", expanded && "rotate-180")} />
               </button>
               {expanded && (
-                <div className="space-y-0.5 pb-1 pl-3">
+                <div className="space-y-0.5 pb-1">
                   {group.items.map((item) => {
                     const ItemIcon = item.icon
                     const on = pathname === item.href || pathname.startsWith(`${item.href}/`)
                     return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={onNavigate}
-                        className={cn(
-                          "flex items-center gap-2 rounded-lg border border-card-line px-2.5 py-1.5 text-[13px]",
-                          on ? "bg-[#e8f1ff] font-semibold text-[#2f6bff]" : "text-slate-500 hover:bg-slate-50 hover:text-slate-800",
-                        )}
-                      >
+                      <Link key={item.href} href={item.href} onClick={onNavigate} className={cn(itemClass(on), "pl-10 text-[13px]")}>
                         <ItemIcon className="size-3.5" />
                         <span className="truncate">{item.label}</span>
                       </Link>
@@ -190,16 +173,14 @@ function Nav({
           )
         })}
       </nav>
-      {role === "cliente" && (
-        <button
-          type="button"
-          onClick={onSair}
-          className="m-3 flex items-center gap-2 rounded-lg border border-card-line px-2.5 py-2 text-[13px] font-medium text-slate-600 hover:bg-slate-50"
-        >
-          <LogOut className="size-4" />
-          Sair
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={onSair}
+        className="m-3 flex items-center gap-2 rounded-lg px-3 py-2 text-[14px] text-slate-500 hover:bg-slate-50"
+      >
+        <LogOut className="size-4" />
+        Sair
+      </button>
     </div>
   )
 }
@@ -236,7 +217,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-[#f4f6fb] text-slate-900">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden border-r-2 border-[#3b82f6] bg-white lg:block">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden border-r border-slate-200 bg-white lg:block">
         <Nav role={role} pathname={pathname} onSair={sair} />
       </aside>
       <Sheet open={mobile} onOpenChange={setMobile}>
@@ -247,10 +228,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <Nav role={role} pathname={pathname} onNavigate={() => setMobile(false)} onSair={sair} />
         </SheetContent>
       </Sheet>
-      <div className="lg:pl-[240px]">
-        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3">
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="icon" className="lg:hidden" onClick={() => setMobile(true)} aria-label="Abrir menu">
+      <div className="lg:pl-[220px]">
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 bg-[#f4f6fb] px-4 py-4 md:px-6">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <Button variant="outline" size="icon" className="border-slate-200 bg-white lg:hidden" onClick={() => setMobile(true)} aria-label="Abrir menu">
               <Menu />
             </Button>
             {role === "admin" ? (
@@ -258,22 +239,22 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => setEmpresasOpen((value) => !value)}
-                  className="flex h-11 items-center gap-2 rounded-full border border-card-line bg-white px-2 pr-3 text-left"
+                  className="flex h-11 max-w-[280px] items-center gap-2 rounded-full border border-slate-200 bg-white px-2 pr-3 text-left shadow-sm"
                 >
-                  <span className="flex size-8 items-center justify-center rounded-full bg-[#e8f1ff] text-[#2f6bff]">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#eef3ff] text-[#2f6bff]">
                     <Building2 className="size-4" />
                   </span>
-                  <span className="leading-tight">
-                    <span className="block text-[13px] font-semibold text-slate-900">{empresa?.razao_social || "Todas as empresas"}</span>
-                    <span className="block text-[10px] text-slate-400">{empresa ? empresa.cidade : carteira}</span>
+                  <span className="min-w-0 leading-tight">
+                    <span className="block truncate text-[13px] font-semibold text-slate-900">{empresa?.razao_social || "Todas as empresas"}</span>
+                    <span className="block truncate text-[10px] text-slate-400">{empresa ? formatCnpj(empresa.cnpj) : carteira}</span>
                   </span>
-                  <ChevronDown className="size-3.5 text-slate-400" />
+                  <ChevronDown className="size-3.5 shrink-0 text-slate-400" />
                 </button>
                 {empresasOpen && (
-                  <div className="absolute left-0 z-30 mt-1 w-64 rounded-xl border border-card-line bg-white p-1 shadow-lg">
+                  <div className="absolute left-0 z-30 mt-1 w-72 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
                     <button
                       type="button"
-                      className="block w-full rounded-lg border border-card-line px-3 py-2 text-left text-[13px] hover:bg-slate-50"
+                      className="block w-full rounded-lg px-3 py-2 text-left text-[13px] hover:bg-slate-50"
                       onClick={() => {
                         setState((current) => ({ ...current, empresaId: "" }))
                         setEmpresasOpen(false)
@@ -285,36 +266,35 @@ export function Shell({ children }: { children: React.ReactNode }) {
                       <button
                         key={item.id}
                         type="button"
-                        className="block w-full rounded-lg border border-card-line px-3 py-2 text-left text-[13px] hover:bg-slate-50"
+                        className="block w-full rounded-lg px-3 py-2 text-left text-[13px] hover:bg-slate-50"
                         onClick={() => {
                           setState((current) => ({ ...current, empresaId: item.id }))
                           setEmpresasOpen(false)
                         }}
                       >
-                        {item.razao_social}
+                        <span className="block truncate font-medium">{item.razao_social}</span>
+                        <span className="block text-[11px] text-slate-400">{formatCnpj(item.cnpj)}</span>
                       </button>
                     ))}
                   </div>
                 )}
               </div>
             ) : (
-              <div className="flex h-11 items-center gap-2 rounded-full border border-card-line bg-white px-2 pr-3">
-                <span className="flex size-8 items-center justify-center rounded-full bg-[#e8f1ff] text-[#2f6bff]">
+              <div className="flex h-11 max-w-[280px] items-center gap-2 rounded-full border border-slate-200 bg-white px-2 pr-3 shadow-sm">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#eef3ff] text-[#2f6bff]">
                   <Building2 className="size-4" />
                 </span>
-                <span className="leading-tight">
-                  <span className="block text-[13px] font-semibold">{empresa?.nome_fantasia || empresa?.razao_social || "Empresa não vinculada"}</span>
-                  <span className="block text-[10px] text-slate-400">{empresa ? formatCnpj(empresa.cnpj) : "fale com o escritório"}</span>
+                <span className="min-w-0 leading-tight">
+                  <span className="block truncate text-[13px] font-semibold">{empresa?.nome_fantasia || empresa?.razao_social || "Empresa não vinculada"}</span>
+                  <span className="block truncate text-[10px] text-slate-400">{empresa ? formatCnpj(empresa.cnpj) : "fale com o escritório"}</span>
                 </span>
               </div>
             )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
             {role === "admin" && (
               <button
                 type="button"
                 onClick={() => setNovaEmpresa(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-card-line bg-white px-3 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 hover:bg-slate-50"
               >
                 <Building2 className="size-3.5" />
                 Cadastrar empresa
@@ -322,25 +302,22 @@ export function Shell({ children }: { children: React.ReactNode }) {
             )}
             <Link
               href="/emitir-nfse"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-card-line bg-[#2f6bff] px-3 text-[13px] font-semibold text-white hover:bg-[#2458d6]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#2f6bff] px-3.5 text-[13px] font-semibold text-white hover:bg-[#2458d6]"
             >
               <Plus className="size-3.5" />
               Nova NFS-e
             </Link>
-            <a
-              href={EMISSOR_CERTIFICADO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-2 rounded-full border border-card-line bg-white px-3 text-[13px] font-semibold text-slate-800 hover:bg-slate-50"
-            >
+            <span className="inline-flex h-9 items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 text-[13px] font-medium text-emerald-600">
               <span className="size-2 rounded-full bg-emerald-500" />
-              Emissor Nacional
-            </a>
+              Emissão online
+            </span>
+          </div>
+          <div className="flex items-center gap-1">
             <button
               type="button"
               aria-label="Atualizar"
               onClick={() => toast.success("Painel atualizado.")}
-              className="inline-flex size-9 items-center justify-center rounded-full border border-card-line bg-white text-slate-600 hover:bg-slate-50"
+              className="inline-flex size-9 items-center justify-center rounded-full text-slate-500 hover:bg-white"
             >
               <RefreshCw className="size-4" />
             </button>
@@ -351,7 +328,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => undefined)
                 else document.exitFullscreen().catch(() => undefined)
               }}
-              className="hidden size-9 items-center justify-center rounded-full border border-card-line bg-white text-slate-600 hover:bg-slate-50 sm:inline-flex"
+              className="hidden size-9 items-center justify-center rounded-full text-slate-500 hover:bg-white sm:inline-flex"
             >
               <Maximize2 className="size-4" />
             </button>
@@ -360,17 +337,17 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 type="button"
                 aria-label="Conta"
                 onClick={() => setContaOpen((value) => !value)}
-                className="inline-flex size-9 items-center justify-center rounded-full border border-card-line bg-[#2f6bff] text-[12px] font-bold text-white"
+                className="inline-flex size-9 items-center justify-center rounded-full bg-[#2f6bff] text-[12px] font-bold text-white"
               >
                 {initials(user.nome)}
               </button>
               {contaOpen && (
-                <div className="absolute right-0 z-30 mt-1 w-52 rounded-xl border border-card-line bg-white p-1 shadow-lg">
+                <div className="absolute right-0 z-30 mt-1 w-52 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
                   <div className="px-3 py-2">
                     <div className="text-[13px] font-semibold">{user.nome}</div>
                     <div className="text-[11px] text-slate-400">{user.role === "admin" ? "Administrador contador" : "Cliente"}</div>
                   </div>
-                  <button type="button" className="flex w-full items-center gap-2 rounded-lg border border-card-line px-3 py-2 text-left text-[13px] hover:bg-slate-50" onClick={sair}>
+                  <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] hover:bg-slate-50" onClick={sair}>
                     <LogOut className="size-3.5" /> Sair
                   </button>
                 </div>
@@ -378,7 +355,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </header>
-        <main className="p-4 md:p-6">
+        <main className="px-4 pb-8 md:px-6">
           {pathname !== "/dashboard" && (
             <div className="mb-4">
               <h1 className="font-heading text-2xl font-bold tracking-tight">{title}</h1>

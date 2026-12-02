@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { controlClass, EmptyState, Field } from "@/components/bits"
 import { certificadoDaEmpresa, guardarCertificado } from "@/lib/certificado-sessao"
-import { atualizarNota, cancelarNota, clientesDoEscritorio, empresaEmFoco, excluirNota, incorporarNotasPortal, notasVisiveis, transmitir } from "@/lib/domain"
+import { atualizarNota, cancelarNota, clientesDoEscritorio, currentUser, empresaEmFoco, excluirNota, incorporarNotasPortal, notasVisiveis, transmitir } from "@/lib/domain"
 import { baixarDanfse, baixarXml } from "@/lib/danfse"
 import { dateBR, money } from "@/lib/format"
 import { useStore } from "@/lib/store"
@@ -44,6 +44,7 @@ export default function NotasPage() {
   const [buscando, setBuscando] = useState(false)
   const [arquivo, setArquivo] = useState<File | null>(null)
   const [senhaCertificado, setSenhaCertificado] = useState("")
+  const clientePainel = currentUser(state)?.role === "cliente"
   const empresaAtual = empresaEmFoco(state)
   const empresas = clientesDoEscritorio(state).filter((cliente) => !cliente.arquivado)
   const [empresaId, setEmpresaId] = useState(empresaAtual?.id || empresas[0]?.id || "")
@@ -178,10 +179,10 @@ export default function NotasPage() {
                             Transmitir
                           </Button>
                         )}
-                        {(nota.situacao === "autorizada" || nota.situacao === "cancelada") && (
+                        {(clientePainel || nota.situacao === "autorizada" || nota.situacao === "cancelada") && (
                           <>
-                            <Button size="sm" variant="outline" onClick={() => baixarDanfse(nota)}>DANFSe</Button>
-                            <Button size="sm" variant="outline" onClick={() => { if (!baixarXml(nota)) toast.error("O XML nacional fica disponível depois da autorização da nota.") }}>XML</Button>
+                            <Button size="sm" variant="outline" onClick={() => baixarDanfse(nota)}>PDF</Button>
+                            <Button size="sm" variant="outline" onClick={() => { if (!baixarXml(nota)) toast.error("O XML fica disponível depois da autorização da nota.") }}>XML</Button>
                           </>
                         )}
                         {nota.situacao === "autorizada" && <Button size="sm" variant="outline" className="text-destructive" onClick={() => { setMotivo(""); setCancelar(nota) }}>Cancelar</Button>}

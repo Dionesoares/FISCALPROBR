@@ -75,7 +75,10 @@ const clienteMenu: Group[] = [
     id: "nfse",
     label: "NFS-e",
     icon: FileText,
-    items: [{ href: "/emitir-nfse", label: "Emitir NFS-e", icon: FileText }],
+    items: [
+      { href: "/emitir-nfse", label: "Emitir NFS-e", icon: FileText },
+      { href: "/notas-emitidas", label: "Notas emitidas", icon: FileCheck2 },
+    ],
   },
   {
     id: "empresas",
@@ -109,17 +112,18 @@ function titleFor(path: string) {
   return found?.[1] || ["Painel", ""]
 }
 
-function railDe(role: "admin" | "contador" | "cliente"): Group[] {
-  const ajustes: Item[] = [{ href: "/configuracoes", label: "Configurações", icon: Settings }]
-  if (role !== "cliente") ajustes.unshift({ href: "/planos", label: "Planos e cobranças", icon: Settings })
-  if (role === "admin") ajustes.push({ href: "/notificacoes", label: "Notificações", icon: Settings })
+function menusDe(role: "admin" | "contador" | "cliente") {
+  const itensAjuste: Item[] = [{ href: "/configuracoes", label: "Configurações", icon: Settings }]
+  if (role !== "cliente") itensAjuste.unshift({ href: "/planos", label: "Planos e cobranças", icon: Settings })
+  if (role === "admin") itensAjuste.push({ href: "/notificacoes", label: "Notificações", icon: Settings })
   const empresas = { ...adminMenu[4], items: adminMenu[4].items.filter((item) => item.href === "/clientes") }
-  return [
+  const principal = [
     adminMenu[0],
     role === "cliente" ? clienteMenu[1] : adminMenu[1],
     ...(role === "cliente" ? [] : [empresas]),
-    { id: "ajustes", label: "Ajustes", icon: Settings, items: ajustes },
   ]
+  const ajustes: Group = { id: "ajustes", label: "Ajustes", icon: Settings, items: itensAjuste }
+  return { principal, ajustes }
 }
 
 function ativo(pathname: string, group: Group) {
@@ -140,7 +144,7 @@ function Nav({
   onSair?: () => void
   compacto?: boolean
 }) {
-  const groups = railDe(role)
+  const { principal, ajustes } = menusDe(role)
   const [aberto, setAberto] = useState<string | null>(null)
   const icone = (on: boolean) => cn(
     "flex size-11 items-center justify-center rounded-xl",
@@ -153,7 +157,7 @@ function Nav({
           <span className="font-heading text-[28px] font-extrabold leading-none text-[#2f6bff]">F</span>
         </div>
         <nav className="flex-1 space-y-1 px-3">
-          {groups.map((group) => {
+          {principal.map((group) => {
             const Icon = group.icon
             const on = ativo(pathname, group)
             if (group.href) {
@@ -182,10 +186,24 @@ function Nav({
             )
           })}
         </nav>
-        <button type="button" onClick={onSair} className="m-3 flex items-center gap-2 rounded-xl px-3 py-2 text-[14px] text-slate-500">
-          <LogOut className="size-4" />
-          Sair
-        </button>
+        <div className="m-3 space-y-1">
+          <p className="flex items-center gap-3 px-3 py-2 text-[12px] font-semibold uppercase tracking-wide text-slate-400">
+            <Settings className="size-4" />
+            Ajustes
+          </p>
+          {ajustes.items.map((item) => {
+            const ligado = pathname === item.href || pathname.startsWith(`${item.href}/`)
+            return (
+              <Link key={item.href} href={item.href} onClick={onNavigate} className={cn("block rounded-xl px-11 py-2 text-[14px]", ligado ? "bg-[#e8f0ff] font-medium text-[#2f6bff]" : "text-slate-600")}>
+                {item.label}
+              </Link>
+            )
+          })}
+          <button type="button" onClick={onSair} className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-[14px] text-slate-500">
+            <LogOut className="size-4" />
+            Sair
+          </button>
+        </div>
       </div>
     )
   }
@@ -195,7 +213,7 @@ function Nav({
         <span className="font-heading text-[28px] font-extrabold leading-none text-[#2f6bff]">F</span>
       </div>
       <nav className="flex flex-1 flex-col items-center gap-2 pt-4">
-        {groups.map((group) => {
+        {principal.map((group) => {
           const Icon = group.icon
           const on = ativo(pathname, group)
           if (group.href) {
@@ -224,9 +242,32 @@ function Nav({
           )
         })}
       </nav>
-      <button type="button" aria-label="Sair" title="Sair" onClick={onSair} className="mb-4 flex size-11 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50">
-        <LogOut className="size-5" strokeWidth={1.75} />
-      </button>
+      <div className="mb-4 flex flex-col items-center gap-2">
+        <div className="relative">
+          <button
+            type="button"
+            aria-label="Ajustes"
+            title="Ajustes"
+            className={icone(ativo(pathname, ajustes) || aberto === "ajustes")}
+            onClick={() => setAberto((atual) => (atual === "ajustes" ? null : "ajustes"))}
+          >
+            <Settings className="size-5" strokeWidth={1.75} />
+          </button>
+          {aberto === "ajustes" && (
+            <div className="absolute bottom-0 left-14 z-40 min-w-52 rounded-xl border border-[#e7e9ef] bg-white p-1 shadow-lg">
+              <p className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Ajustes</p>
+              {ajustes.items.map((item) => (
+                <Link key={item.href} href={item.href} onClick={() => { setAberto(null); onNavigate?.() }} className="block rounded-lg px-3 py-2 text-[13px] text-slate-700 hover:bg-slate-50">
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+        <button type="button" aria-label="Sair" title="Sair" onClick={onSair} className="flex size-11 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50">
+          <LogOut className="size-5" strokeWidth={1.75} />
+        </button>
+      </div>
     </div>
   )
 }

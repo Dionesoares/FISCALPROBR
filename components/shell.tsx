@@ -153,10 +153,7 @@ function Nav({
   if (!compacto) {
     return (
       <div className="flex h-full w-[260px] flex-col bg-white">
-        <div className="px-5 pb-4 pt-5">
-          <span className="font-heading text-[28px] font-extrabold leading-none text-[#2f6bff]">F</span>
-        </div>
-        <nav className="flex-1 space-y-1 px-3">
+        <nav className="mt-4 flex-1 space-y-1 px-3">
           {principal.map((group) => {
             const Icon = group.icon
             const on = ativo(pathname, group)
@@ -209,10 +206,7 @@ function Nav({
   }
   return (
     <div className="flex h-full w-[76px] flex-col items-center bg-white">
-      <div className="pb-2 pt-5">
-        <span className="font-heading text-[28px] font-extrabold leading-none text-[#2f6bff]">F</span>
-      </div>
-      <nav className="flex flex-1 flex-col items-center gap-2 pt-4">
+      <nav className="flex flex-1 flex-col items-center gap-2 pt-5">
         {principal.map((group) => {
           const Icon = group.icon
           const on = ativo(pathname, group)
@@ -334,6 +328,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Button variant="outline" size="icon" className="border-slate-200 bg-white lg:hidden" onClick={() => setMobile(true)} aria-label="Abrir menu">
               <Menu />
             </Button>
+            <img src="/logo-fiscalprobr.png" alt="FISCALPROBR" className="h-12 w-auto shrink-0" />
             {escritorio ? (
               <div className="relative">
                 <button

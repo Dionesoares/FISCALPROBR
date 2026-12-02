@@ -25,6 +25,7 @@ export type PedidoDps = {
   ibs: boolean
   cstIbs: string
   classificacao: string
+  indicador?: string
   cLocEmi: string
   cMunToma: string
   dhEmi: string
@@ -107,6 +108,7 @@ function ibsXml(pedido: PedidoDps) {
   const cst = digits(pedido.cstIbs).padStart(3, "0").slice(-3)
   const classe = digits(pedido.classificacao).padStart(6, "0").slice(-6)
   const consumidor = pedido.semTomador || digits(pedido.documento).length === 11 ? "1" : "0"
-  const indicador = pedido.semTomador ? "050101" : "100301"
+  const informado = digits(pedido.indicador || "")
+  const indicador = informado.length === 6 ? informado : pedido.semTomador ? "050101" : "100301"
   return `<IBSCBS><finNFSe>0</finNFSe><indFinal>${consumidor}</indFinal><cIndOp>${indicador}</cIndOp><indDest>0</indDest><valores><trib><gIBSCBS><CST>${cst}</CST><cClassTrib>${classe}</cClassTrib></gIBSCBS></trib></valores></IBSCBS>`
 }

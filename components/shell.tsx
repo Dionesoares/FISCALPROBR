@@ -9,6 +9,7 @@ import {
   ChevronDown,
   CreditCard,
   FileCheck2,
+  FileSpreadsheet,
   FileText,
   House,
   LogOut,
@@ -24,6 +25,7 @@ import {
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { EmitirPlanilha } from "@/components/emitir-planilha"
 import { NovaEmpresa } from "@/components/nova-empresa"
 import { acessoBloqueado, clientesDoEscritorio, currentUser, empresaEmFoco, ehEscritorio } from "@/lib/domain"
 import { formatCnpj } from "@/lib/format"
@@ -274,6 +276,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [empresasOpen, setEmpresasOpen] = useState(false)
   const [contaOpen, setContaOpen] = useState(false)
   const [novaEmpresa, setNovaEmpresa] = useState(false)
+  const [planilha, setPlanilha] = useState(false)
   const [ajuda, setAjuda] = useState(false)
   const [buscaAberta, setBuscaAberta] = useState(false)
   const [busca, setBusca] = useState("")
@@ -396,6 +399,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <Plus className="size-3.5" />
               Nova NFS-e
             </Link>
+            <button
+              type="button"
+              onClick={() => setPlanilha(true)}
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#e6e8ee] bg-white px-4 text-[13px] font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <FileSpreadsheet className="size-3.5" />
+              Emitir notas por planilha
+            </button>
             <span className="inline-flex h-10 items-center gap-2 rounded-full border border-emerald-300 bg-white px-3.5 text-[13px] font-medium text-emerald-500">
               <span className="size-2 rounded-full bg-emerald-500" />
               Emissão online
@@ -473,6 +484,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       {escritorio && <NovaEmpresa open={novaEmpresa} onOpenChange={setNovaEmpresa} />}
+      <EmitirPlanilha open={planilha} onOpenChange={setPlanilha} />
       <button
         type="button"
         aria-label="Ajuda"

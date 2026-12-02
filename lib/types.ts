@@ -43,6 +43,16 @@ export type Cliente = {
   observacao: string
   arquivado: boolean
   criado_por: string
+  servicos_lote?: ServicoLote[]
+}
+
+export type ServicoLote = {
+  id: string
+  nome: string
+  descricao: string
+  codigo: string
+  nbs: string
+  indicador: string
 }
 
 export type Nota = {

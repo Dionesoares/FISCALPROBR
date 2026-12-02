@@ -7,10 +7,11 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { controlClass, EmptyState, Field } from "@/components/bits"
+import { EmitirPlanilha } from "@/components/emitir-planilha"
 import { certificadoDaEmpresa, guardarCertificado } from "@/lib/certificado-sessao"
-import { atualizarNota, cancelarNota, clientesDoEscritorio, criarNota, empresaEmFoco, excluirNota, incorporarNotasPortal, notasVisiveis, transmitir } from "@/lib/domain"
+import { atualizarNota, cancelarNota, clientesDoEscritorio, empresaEmFoco, excluirNota, incorporarNotasPortal, notasVisiveis, transmitir } from "@/lib/domain"
 import { baixarDanfse, baixarXml } from "@/lib/danfse"
-import { dateBR, formatDoc, money, parseMoney } from "@/lib/format"
+import { dateBR, formatDoc, money } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import type { NotaPortal } from "@/lib/nfse-portal"
 import type { Nota, SituacaoNota } from "@/lib/types"
@@ -50,6 +51,7 @@ export default function NotasPage() {
   const [buscando, setBuscando] = useState(false)
   const [arquivo, setArquivo] = useState<File | null>(null)
   const [senhaCertificado, setSenhaCertificado] = useState("")
+  const [planilha, setPlanilha] = useState(false)
   const empresaAtual = empresaEmFoco(state)
   const empresas = clientesDoEscritorio(state).filter((cliente) => !cliente.arquivado)
   const [empresaId, setEmpresaId] = useState(empresaAtual?.id || empresas[0]?.id || "")
@@ -102,75 +104,6 @@ export default function NotasPage() {
     link.download = "gestao-fiscal-nfse.xls"
     link.click()
     URL.revokeObjectURL(url)
-  }
-
-  async function importarPlanilha(file: File) {
-    const empresa = empresaEscolhida || empresas[0]
-    if (!empresa) {
-      toast.error("Selecione a empresa antes de importar a planilha.")
-      return
-    }
-    const text = await file.text()
-    const rows = text.split(/\r?\n/).filter((row) => row.trim())
-    if (rows.length < 2) {
-      toast.error("A planilha precisa ter cabeçalho e ao menos uma nota.")
-      return
-    }
-    const sep = rows[0].includes(";") ? ";" : ","
-    const header = rows[0].split(sep).map((cell) => cell.trim().toLowerCase())
-    const index = (names: string[]) => header.findIndex((cell) => names.some((name) => cell.includes(name)))
-    let next = state
-    let quantidade = 0
-    rows.slice(1).forEach((row) => {
-      const cells = row.split(sep).map((cell) => cell.trim().replace(/^"|"$/g, ""))
-      const tomador = cells[index(["tomador", "cliente", "nome"])] || ""
-      const valor = parseMoney(cells[index(["valor"])] || "")
-      if (!tomador || valor <= 0) return
-      const data = cells[index(["emiss", "data"])] || new Date().toISOString().slice(0, 10)
-      const result = criarNota(next, {
-        cliente_email: empresa.email,
-        cliente_nome: empresa.razao_social,
-        cliente_cnpj: empresa.cnpj,
-        direcao: "saida",
-        tipo: "NFS-e",
-        serie: "1",
-        emissao: data,
-        competencia: data.slice(0, 7),
-        emitente: empresa.razao_social,
-        cnpj_emitente: empresa.cnpj,
-        tomador,
-        tomador_documento: cells[index(["cpf", "cnpj", "documento"])] || "",
-        tomador_email: "",
-        tomador_telefone: "",
-        tomador_endereco: "",
-        descricao: "NFS-e importada da planilha",
-        valor,
-        codigo_tributacao_nacional: "",
-        nbs: "",
-        iss_aliquota: 2,
-        iss_tributacao: "1",
-        iss_retencao: "1",
-        cst_pis_cofins: "01",
-        pis_cofins_retencao: "0",
-        ibs_cbs: false,
-        cst_ibs_cbs: "000",
-        classificacao_tributaria: "000001",
-        municipio_prestacao: `${empresa.cidade}/${empresa.uf}`,
-        enviado_email: false,
-        enviado_whatsapp: false,
-        repetir_mensal: false,
-      })
-      if (result.state) {
-        next = result.state
-        quantidade += 1
-      }
-    })
-    if (!quantidade) {
-      toast.error("Nenhuma linha válida. Use as colunas Tomador, CPF/CNPJ, Valor e Emissão.")
-      return
-    }
-    setState(() => next)
-    toast.success(`${quantidade} nota(s) importadas para a gestão fiscal.`)
   }
 
   async function carregarPortal() {
@@ -248,11 +181,10 @@ export default function NotasPage() {
           <h1 className="font-heading text-[28px] font-bold tracking-tight text-slate-950">NFS-e</h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-[#e6e8ee] bg-white px-3 text-[13px] font-medium text-slate-700">
+          <button type="button" onClick={() => setPlanilha(true)} className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#e6e8ee] bg-white px-3 text-[13px] font-medium text-slate-700">
             <FileSpreadsheet className="size-3.5" />
             Importar planilha
-            <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void importarPlanilha(file); event.target.value = "" }} />
-          </label>
+          </button>
           <button type="button" onClick={() => baixarExcel(marcadas.length ? notas.filter((nota) => marcadas.includes(nota.id)) : notas)} className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#e6e8ee] bg-white px-3 text-[13px] font-medium text-slate-700">
             <FileSpreadsheet className="size-3.5" />
             Excel
@@ -458,6 +390,7 @@ export default function NotasPage() {
       </Dialog>
 
       <EditarNota nota={editar} onClose={() => setEditar(null)} />
+      <EmitirPlanilha open={planilha} onOpenChange={setPlanilha} />
     </div>
   )
 }

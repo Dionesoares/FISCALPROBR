@@ -18,10 +18,11 @@ export default function DashboardPage() {
   const { state } = useStore()
   const [periodo, setPeriodo] = useState<Periodo>("mes")
   const [loteOpen, setLoteOpen] = useState(false)
-  const userAdmin = state.users.find((user) => user.email === state.sessionEmail)?.role === "admin"
+  const papel = state.users.find((user) => user.email === state.sessionEmail)?.role
+  const escritorio = papel === "admin" || papel === "contador"
   const empresa = empresaEmFoco(state)
   const resumo = resumoDashboard(state, periodo)
-  const nome = empresa ? empresa.razao_social : userAdmin ? "todas as empresas" : "sua empresa"
+  const nome = empresa ? empresa.razao_social : escritorio ? "todas as empresas" : "sua empresa"
   const emissoes = notasVisiveis(state)
     .filter((nota) => nota.tipo === "NFS-e" && nota.direcao === "saida" && noPeriodo(nota.emissao, periodo))
     .sort((a, b) => String(b.emissao).localeCompare(String(a.emissao)))
@@ -68,7 +69,7 @@ export default function DashboardPage() {
           <h2 className="text-[15px] font-semibold text-slate-900">Últimas emissões</h2>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setLoteOpen(true)} className="hidden h-8 items-center rounded-lg border border-slate-200 px-2.5 text-[12px] font-medium text-slate-600 hover:bg-slate-50 sm:inline-flex">
-              {userAdmin ? "Gerar notas em grupo" : "Notas em grupo"}
+              {escritorio ? "Gerar notas em grupo" : "Notas em grupo"}
             </button>
             <Link href="/notas-emitidas" className="inline-flex h-8 items-center rounded-lg border border-slate-200 px-2.5 text-[12px] font-medium text-slate-600 hover:bg-slate-50">
               Ver todas as NFS-e

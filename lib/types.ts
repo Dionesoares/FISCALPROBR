@@ -1,4 +1,4 @@
-export type Role = "admin" | "cliente"
+export type Role = "admin" | "contador" | "cliente"
 export type Regime = "simples" | "presumido" | "real"
 export type SituacaoPagamento = "sem_cobranca" | "aguardando" | "pago" | "atrasado"
 export type SituacaoNota = "rascunho" | "pendente" | "autorizada" | "cancelada"
@@ -42,6 +42,7 @@ export type Cliente = {
   cancelar_acesso_vencido: boolean
   observacao: string
   arquivado: boolean
+  criado_por: string
 }
 
 export type Nota = {

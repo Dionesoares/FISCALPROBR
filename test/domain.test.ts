@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { createSeed } from "../lib/seed"
-import { abrirSessao, acessoBloqueado, apurarCreditos, cancelarNota, clienteVazio, criarNota, excluirNota, login, notasVisiveis, transmitir } from "../lib/domain"
+import { abrirSessao, acessoBloqueado, apurarCreditos, cancelarNota, clienteVazio, clientesDoEscritorio, criarContador, criarNota, excluirNota, login, notasVisiveis, salvarCliente, transmitir } from "../lib/domain"
 
 const seed = createSeed()
 assert.equal(seed.clientes.length, 0)
@@ -74,5 +74,13 @@ const comAcesso = {
 assert.equal(acessoBloqueado(comAcesso, empresa), true)
 assert.equal(login(comAcesso, empresa.email, "cliente").error, "O acesso desta empresa foi cancelado porque o plano venceu.")
 assert.equal(login({ ...comAcesso, clientes: [{ ...empresa, cancelar_acesso_vencido: false }] }, empresa.email, "cliente").state.sessionEmail, empresa.email)
+
+const comContador = criarContador(seed, { nome: "Contador Um", email: "contador@exemplo.com", senha: "acesso" })
+assert.equal(comContador.error, undefined)
+const outro = salvarCliente(comContador.state, { ...clienteVazio(), id: "c-admin", razao_social: "Cliente do Admin", cnpj: "11222333000181", email: "admin-cli@exemplo.com", criado_por: "dione2010@gmail.com" }, "senha1", "dione2010@gmail.com")
+const proprio = salvarCliente(outro.state, { ...clienteVazio(), id: "c-cont", razao_social: "Cliente do Contador", cnpj: "44555666000172", email: "cont-cli@exemplo.com" }, "senha2", "contador@exemplo.com")
+const sessaoContador = abrirSessao(proprio.state, "contador@exemplo.com").state
+assert.deepEqual(clientesDoEscritorio(sessaoContador).map((cliente) => cliente.id), ["c-cont"])
+assert.equal(salvarCliente(seed, { ...clienteVazio(), razao_social: "Sem senha", cnpj: "11222333000181", email: "novo@exemplo.com" }, "", "dione2010@gmail.com").error, "Crie uma senha de acesso com pelo menos 4 caracteres e envie ao cliente.")
 
 console.log("domain ok")

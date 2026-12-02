@@ -4,12 +4,12 @@ import { useEffect, useState } from "react"
 import { ChevronDown } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { controlClass, EmptyState, Field } from "@/components/bits"
 import { abrirCertificado } from "@/lib/certificado"
 import { guardarCertificado } from "@/lib/certificado-sessao"
 import { EMISSOR_CERTIFICADO_URL } from "@/lib/nfse-nacional"
-import { acessoBloqueado, clienteVazio, currentUser, salvarCliente } from "@/lib/domain"
+import { acessoBloqueado, clienteVazio, clientesDoEscritorio, criarContador, currentUser, ehEscritorio, salvarCliente } from "@/lib/domain"
 import { dateBR, digits, formatCnpj, money } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import type { Cliente } from "@/lib/types"
@@ -29,11 +29,15 @@ function diasCertificado(iso: string) {
 export default function ClientesPage() {
   const { state, setState } = useStore()
   const user = currentUser(state)
-  const admin = user?.role === "admin"
+  const escritorio = ehEscritorio(user)
+  const principal = user?.role === "admin"
+  const carteira = clientesDoEscritorio(state)
   const [arquivados, setArquivados] = useState(false)
   const [busca, setBusca] = useState("")
   const [editando, setEditando] = useState<Cliente | null>(null)
-  const [convidar, setConvidar] = useState(true)
+  const [senhaAcesso, setSenhaAcesso] = useState("")
+  const [contadorAberto, setContadorAberto] = useState(false)
+  const [contador, setContador] = useState({ nome: "", email: "", senha: "" })
   const [senhaCertificado, setSenhaCertificado] = useState("")
   const [arquivo, setArquivo] = useState<File | null>(null)
   const [conectadoAgora, setConectadoAgora] = useState("")
@@ -41,10 +45,11 @@ export default function ClientesPage() {
 
   useEffect(() => {
     setSenhaCertificado("")
+    setSenhaAcesso("")
     setArquivo(null)
     setConectadoAgora("")
   }, [editando?.id])
-  const lista = (admin ? state.clientes : state.clientes.filter((cliente) => cliente.id === user?.clienteId))
+  const lista = carteira
     .filter((cliente) => cliente.arquivado === arquivados)
     .filter((cliente) => `${cliente.razao_social} ${cliente.cnpj} ${cliente.cidade}`.toLowerCase().includes(busca.toLowerCase()))
 
@@ -52,15 +57,20 @@ export default function ClientesPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="font-heading text-xl font-bold">{admin ? "Clientes" : "Minha empresa"}</h2>
-          <p className="text-[12px] text-muted-foreground">{admin ? "Dados da empresa, certificado A1 e produtos contratados." : "Os dados cadastrais são mantidos pelo escritório."}</p>
+          <h2 className="font-heading text-xl font-bold">{escritorio ? "Clientes" : "Minha empresa"}</h2>
+          <p className="text-[12px] text-muted-foreground">{principal ? "Empresas de toda a carteira. Cada contador vê só as empresas que ele mesmo cadastrou." : escritorio ? "Empresas cadastradas neste painel." : "Os dados cadastrais são mantidos pelo escritório."}</p>
         </div>
-        {admin && <Button onClick={() => { setConvidar(true); setEditando(clienteVazio()) }}>Adicionar cliente</Button>}
+        {escritorio && (
+          <div className="flex gap-2">
+            <Button onClick={() => setEditando(clienteVazio())}>Adicionar cliente</Button>
+            {principal && <Button variant="outline" onClick={() => setContadorAberto(true)}>Cadastrar contador</Button>}
+          </div>
+        )}
       </div>
-      {admin && (
+      {escritorio && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={`rounded-full border border-card-line px-3 py-1 text-[12px] ${!arquivados ? "bg-primary text-primary-foreground" : "bg-muted"}`} onClick={() => setArquivados(false)}>Ativos ({state.clientes.filter((item) => !item.arquivado).length})</button>
-          <button type="button" className={`rounded-full border border-card-line px-3 py-1 text-[12px] ${arquivados ? "bg-primary text-primary-foreground" : "bg-muted"}`} onClick={() => setArquivados(true)}>Arquivados ({state.clientes.filter((item) => item.arquivado).length})</button>
+          <button type="button" className={`rounded-full border border-card-line px-3 py-1 text-[12px] ${!arquivados ? "bg-primary text-primary-foreground" : "bg-muted"}`} onClick={() => setArquivados(false)}>Ativos ({carteira.filter((item) => !item.arquivado).length})</button>
+          <button type="button" className={`rounded-full border border-card-line px-3 py-1 text-[12px] ${arquivados ? "bg-primary text-primary-foreground" : "bg-muted"}`} onClick={() => setArquivados(true)}>Arquivados ({carteira.filter((item) => item.arquivado).length})</button>
           <input className={`${controlClass} w-64`} placeholder="Buscar empresa" value={busca} onChange={(event) => setBusca(event.target.value)} />
         </div>
       )}
@@ -82,7 +92,7 @@ export default function ClientesPage() {
                   <div className="text-right text-[12px]">
                     <div className="font-semibold">{money(cliente.plano_valor)} / mês</div>
                     <div className="capitalize text-muted-foreground">{cliente.situacao_pagamento.replace("_", " ")}</div>
-                    {admin && (
+                    {escritorio && (
                       <label className="mt-2 flex items-start justify-end gap-2 text-left text-[12px] text-slate-700">
                         <input
                           type="checkbox"
@@ -101,7 +111,7 @@ export default function ClientesPage() {
                         <span>Cancelar o acesso ao vencer o plano</span>
                       </label>
                     )}
-                    {admin && acessoBloqueado(state, cliente) && <p className="mt-1 font-medium text-red-600">Acesso cancelado: plano vencido</p>}
+                    {escritorio && acessoBloqueado(state, cliente) && <p className="mt-1 font-medium text-red-600">Acesso cancelado: plano vencido</p>}
                     <div className={dias !== null && dias < 30 ? "text-amber-700" : "text-muted-foreground"}>
                       {cliente.certificado_nome ? cliente.certificado_nome : "Sem certificado"}
                       {cliente.certificado_validade ? (dias !== null && dias < 0 ? ` · vencido há ${Math.abs(dias)} dias` : ` · válido até ${dateBR(cliente.certificado_validade)}`) : ""}
@@ -115,7 +125,7 @@ export default function ClientesPage() {
                         <ChevronDown className={cn("size-3.5 transition", aberto && "rotate-180")} />
                         {aberto ? "Recolher" : "Expandir"}
                       </Button>
-                      {admin && <Button size="sm" variant="outline" onClick={() => setEditando(cliente)}>Editar</Button>}
+                      {escritorio && <Button size="sm" variant="outline" onClick={() => setEditando(cliente)}>Editar</Button>}
                     </div>
                   </div>
                 </div>
@@ -155,6 +165,7 @@ export default function ClientesPage() {
               <Field label="Nome fantasia"><input className={campo} value={editando.nome_fantasia} onChange={(event) => setEditando({ ...editando, nome_fantasia: event.target.value })} /></Field>
               <Field label="CNPJ"><input className={campo} value={editando.cnpj} onChange={(event) => setEditando({ ...editando, cnpj: digits(event.target.value) })} /></Field>
               <Field label="E-mail de acesso"><input className={campo} value={editando.email} onChange={(event) => setEditando({ ...editando, email: event.target.value })} /></Field>
+              <Field label="Senha de acesso"><input className={campo} type="text" autoComplete="new-password" value={senhaAcesso} onChange={(event) => setSenhaAcesso(event.target.value)} placeholder="Crie a senha e envie ao cliente" /></Field>
               <Field label="Cidade"><input className={campo} value={editando.cidade} onChange={(event) => setEditando({ ...editando, cidade: event.target.value })} /></Field>
               <Field label="Regime">
                 <select className={campo} value={editando.regime} onChange={(event) => setEditando({ ...editando, regime: event.target.value as Cliente["regime"] })}>
@@ -173,7 +184,7 @@ export default function ClientesPage() {
                   <option value="atrasado">Atrasado</option>
                 </select>
               </Field>
-              <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={convidar} onChange={(event) => setConvidar(event.target.checked)} /> Convidar este e-mail para acessar o painel do cliente</label>
+              <p className="text-[12px] text-slate-500 sm:col-span-2">A senha de acesso é definida aqui e enviada pelo escritório. No cadastro de uma empresa nova ela é obrigatória. Ao editar, deixe em branco para manter a senha atual.</p>
               <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={Boolean(editando.cancelar_acesso_vencido)} onChange={(event) => setEditando({ ...editando, cancelar_acesso_vencido: event.target.checked })} /> Cancelar o acesso ao vencer o plano</label>
               <label className="flex items-center gap-2 text-[13px] sm:col-span-2"><input type="checkbox" checked={editando.arquivado} onChange={(event) => setEditando({ ...editando, arquivado: event.target.checked, status: event.target.checked ? "arquivado" : "ativo" })} /> Arquivar cliente</label>
               <section className="space-y-3 rounded-xl border border-card-line bg-white p-4 sm:col-span-2">
@@ -265,7 +276,7 @@ export default function ClientesPage() {
                 toast.error("Abra o certificado digital com a senha antes de salvar.")
                 return
               }
-              const result = salvarCliente(state, editando, convidar)
+              const result = salvarCliente(state, { ...editando, criado_por: editando.criado_por || user?.email || "" }, senhaAcesso, user?.email || "")
               if (result.error || !result.state) {
                 toast.error(result.error || "Não foi possível salvar o cliente.")
                 return
@@ -274,6 +285,32 @@ export default function ClientesPage() {
               toast.success(result.aviso || "Cliente salvo.")
               setEditando(null)
             }}>Salvar cliente</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={contadorAberto} onOpenChange={setContadorAberto}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Cadastrar contador</DialogTitle>
+            <DialogDescription>O contador entra com este e-mail e esta senha e vê somente as empresas que cadastrar no próprio painel.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-3">
+            <Field label="Nome"><input className={campo} value={contador.nome} onChange={(event) => setContador({ ...contador, nome: event.target.value })} /></Field>
+            <Field label="E-mail"><input className={campo} type="email" value={contador.email} onChange={(event) => setContador({ ...contador, email: event.target.value })} /></Field>
+            <Field label="Senha de acesso"><input className={campo} type="text" autoComplete="new-password" value={contador.senha} onChange={(event) => setContador({ ...contador, senha: event.target.value })} /></Field>
+          </div>
+          <DialogFooter>
+            <Button onClick={() => {
+              const result = criarContador(state, contador)
+              if (result.error || !result.state) {
+                toast.error(result.error || "Não foi possível cadastrar o contador.")
+                return
+              }
+              setState(() => result.state)
+              toast.success("Contador cadastrado. Envie o e-mail e a senha de acesso.")
+              setContador({ nome: "", email: "", senha: "" })
+              setContadorAberto(false)
+            }}>Salvar contador</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

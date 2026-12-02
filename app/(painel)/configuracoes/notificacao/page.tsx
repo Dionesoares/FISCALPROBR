@@ -4,12 +4,12 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { controlClass, Field } from "@/components/bits"
-import { avisoDe, currentUser, empresaEmFoco } from "@/lib/domain"
+import { avisoDe, clientesDoEscritorio, currentUser, ehEscritorio, empresaEmFoco } from "@/lib/domain"
 import { useStore } from "@/lib/store"
 
 export default function NotificacaoPage() {
   const { state, setState } = useStore()
-  const empresa = empresaEmFoco(state) || (currentUser(state)?.role === "admin" ? state.clientes[0] : null)
+  const empresa = empresaEmFoco(state) || (ehEscritorio(currentUser(state)) ? clientesDoEscritorio(state)[0] : null)
   const [form, setForm] = useState(empresa ? avisoDe(state, empresa.id) : null)
   if (!empresa || !form) return <p className="text-sm">Nenhuma empresa vinculada ao seu usuário.</p>
   return (

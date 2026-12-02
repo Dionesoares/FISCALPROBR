@@ -8,7 +8,7 @@ import { Field } from "@/components/bits"
 import { buscarServicos } from "@/lib/catalog"
 import { abrirCertificado } from "@/lib/certificado"
 import { certificadoDaEmpresa, guardarCertificado } from "@/lib/certificado-sessao"
-import { criarNota, currentUser, empresaEmFoco, proximoNumero } from "@/lib/domain"
+import { clientesDoEscritorio, criarNota, currentUser, empresaEmFoco, proximoNumero } from "@/lib/domain"
 import { dateBR, digits, formatDoc, money, todayISO } from "@/lib/format"
 import { useStore } from "@/lib/store"
 
@@ -82,7 +82,7 @@ export default function EmitirPage() {
   const router = useRouter()
   const user = currentUser(state)
   const empresa = empresaEmFoco(state)
-  const empresas = user?.role === "admin" ? state.clientes.filter((item) => !item.arquivado) : state.clientes.filter((item) => item.id === user?.clienteId)
+  const empresas = clientesDoEscritorio(state).filter((item) => !item.arquivado)
   const [empresaId, setEmpresaId] = useState(empresa?.id || empresas[0]?.id || "")
   const emitente = state.clientes.find((item) => item.id === empresaId) || null
   const [step, setStep] = useState(0)

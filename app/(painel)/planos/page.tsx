@@ -1,27 +1,84 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { controlClass, EmptyState, Field, Metric } from "@/components/bits"
-import { currentUser, gerarCobranca, marcarCobrancaPaga, salvarPlano, uid } from "@/lib/domain"
+import { clientesDoEscritorio, currentUser, ehEscritorio, gerarCobranca, marcarCobrancaPaga, salvarPlano, uid } from "@/lib/domain"
 import { dateBR, money, todayISO } from "@/lib/format"
+import { PLANOS_SITE } from "@/lib/planos-site"
 import { useStore } from "@/lib/store"
 import type { Cobranca, Plano } from "@/lib/types"
 
 export default function PlanosPage() {
   const { state, setState } = useStore()
-  const admin = currentUser(state)?.role === "admin"
+  const user = currentUser(state)
+  const principal = user?.role === "admin"
+  const escritorio = ehEscritorio(user)
+  const carteira = clientesDoEscritorio(state)
   const [plano, setPlano] = useState<Plano | null>(null)
   const [cobranca, setCobranca] = useState(false)
+  const [links, setLinks] = useState<Record<string, string>>({})
+  const [salvandoLinks, setSalvandoLinks] = useState(false)
   const [form, setForm] = useState({ cliente_email: "", plano_nome: "", valor: "", vencimento: todayISO(), stripe_link: "", observacao: "" })
-  const abertas = state.cobrancas.filter((item) => item.status !== "paga" && item.status !== "cancelada")
-  const pagas = state.cobrancas.filter((item) => item.status === "paga")
-  if (!admin) return <EmptyState title="Planos do escritório" text="A mensalidade da sua empresa aparece em Configurações > Plano." />
+  const emails = new Set(carteira.map((cliente) => cliente.email))
+  const cobrancas = state.cobrancas.filter((item) => principal || emails.has(item.cliente_email))
+  const abertas = cobrancas.filter((item) => item.status !== "paga" && item.status !== "cancelada")
+  const pagas = cobrancas.filter((item) => item.status === "paga")
+
+  useEffect(() => {
+    if (!principal) return
+    fetch("/api/comercial")
+      .then((resposta) => resposta.json())
+      .then((data) => {
+        const proximos: Record<string, string> = {}
+        for (const item of data.planos || []) proximos[item.id] = item.stripe_link || ""
+        setLinks(proximos)
+      })
+      .catch(() => undefined)
+  }, [principal])
+
+  if (!escritorio) return <EmptyState title="Planos do escritório" text="A mensalidade da sua empresa aparece em Configurações > Plano." />
 
   return (
     <div className="space-y-4">
+      {principal && (
+        <section className="rounded-xl border border-card-line bg-card p-4">
+          <h2 className="font-heading text-sm font-bold">Planos da página inicial</h2>
+          <p className="mt-1 text-[12px] text-slate-500">Os mesmos planos publicados no site. Cole o link de pagamento da Stripe de cada um. Depois do pagamento, o cliente confirma o contato e o aviso chega em Notificações.</p>
+          <div className="mt-3 grid gap-3 lg:grid-cols-3">
+            {PLANOS_SITE.map((item) => (
+              <article key={item.id} className="rounded-lg border border-card-line p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="font-semibold">{item.nome}</h3>
+                  {item.destaque && <span className="rounded-full bg-[#2f6bff] px-2 py-0.5 text-[10px] font-bold uppercase text-white">Mais escolhido</span>}
+                </div>
+                <p className="mt-1 text-[12px] text-slate-500">{item.texto}</p>
+                <p className="mt-2 font-heading text-xl font-extrabold">{item.preco}<span className="ml-1 text-xs font-medium text-slate-400">{item.periodo}</span></p>
+                <label className="mt-3 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Link de pagamento da Stripe
+                  <input className={`${controlClass} mt-1`} placeholder="https://buy.stripe.com/..." value={links[item.id] || ""} onChange={(event) => setLinks({ ...links, [item.id]: event.target.value })} />
+                </label>
+              </article>
+            ))}
+          </div>
+          <Button className="mt-3" disabled={salvandoLinks} onClick={async () => {
+            setSalvandoLinks(true)
+            const resposta = await fetch("/api/comercial", {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ links }),
+            })
+            setSalvandoLinks(false)
+            const data = await resposta.json().catch(() => ({}))
+            if (!resposta.ok) {
+              toast.error(data.error || "Não foi possível salvar os links.")
+              return
+            }
+            toast.success("Links de pagamento salvos. O botão Assinar da página inicial usa esses endereços.")
+          }}>{salvandoLinks ? "Salvando..." : "Salvar links da Stripe"}</Button>
+        </section>
+      )}
       <div className="grid gap-3 sm:grid-cols-3">
         <Metric label="A receber" value={money(abertas.reduce((sum, item) => sum + item.valor, 0))} hint={`${abertas.length} cobrança(s) em aberto`} tone="amber" />
         <Metric label="Recebido" value={money(pagas.reduce((sum, item) => sum + item.valor, 0))} hint={`${pagas.length} cobrança(s) paga(s)`} tone="green" />
@@ -51,11 +108,11 @@ export default function PlanosPage() {
       </section>
       <section className="overflow-hidden rounded-xl border border-card-line bg-card">
         <h2 className="border-b border-border px-4 py-3 font-heading text-sm font-bold">Cobranças</h2>
-        {state.cobrancas.length === 0 ? <EmptyState title="Nenhuma cobrança gerada" text="Use Nova cobrança para registrar um vencimento." /> : (
+        {cobrancas.length === 0 ? <EmptyState title="Nenhuma cobrança gerada" text="Use Nova cobrança para registrar um vencimento." /> : (
           <table className="w-full text-left text-[13px]">
             <thead className="text-[10px] uppercase text-muted-foreground"><tr>{["Cliente", "Plano", "Vencimento", "Valor", "Status", ""].map((head) => <th key={head} className="px-3 py-2">{head}</th>)}</tr></thead>
             <tbody>
-              {state.cobrancas.map((item) => (
+              {cobrancas.map((item) => (
                 <tr key={item.id} className="border-t border-border">
                   <td className="px-3 py-2">{item.cliente_email}</td>
                   <td className="px-3 py-2">{item.plano_nome}</td>
@@ -95,11 +152,11 @@ export default function PlanosPage() {
           <div className="grid gap-3">
             <Field label="Cliente">
               <select className={controlClass} value={form.cliente_email} onChange={(event) => {
-                const cliente = state.clientes.find((item) => item.email === event.target.value)
+                const cliente = carteira.find((item) => item.email === event.target.value)
                 setForm({ ...form, cliente_email: event.target.value, valor: cliente ? String(cliente.plano_valor) : form.valor })
               }}>
                 <option value="">Selecione o cliente</option>
-                {state.clientes.map((cliente) => <option key={cliente.id} value={cliente.email}>{cliente.razao_social}</option>)}
+                {carteira.map((cliente) => <option key={cliente.id} value={cliente.email}>{cliente.razao_social}</option>)}
               </select>
             </Field>
             <Field label="Plano">

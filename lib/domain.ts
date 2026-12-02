@@ -26,27 +26,37 @@ export function currentUser(state: AppState): User | null {
   return state.users.find((user) => user.email === state.sessionEmail) || null
 }
 
+export function ehEscritorio(user: User | null | undefined) {
+  return user?.role === "admin" || user?.role === "contador"
+}
+
+export function clientesDoEscritorio(state: AppState) {
+  const user = currentUser(state)
+  if (!user) return []
+  if (user.role === "admin") return state.clientes
+  if (user.role === "contador") return state.clientes.filter((cliente) => cliente.criado_por === user.email)
+  return state.clientes.filter((cliente) => cliente.id === user.clienteId)
+}
+
 export function empresaEmFoco(state: AppState): Cliente | null {
   const user = currentUser(state)
   if (!user) return null
-  if (user.role !== "admin") {
-    return state.clientes.find((cliente) => cliente.id === user.clienteId) || null
-  }
+  if (user.role === "cliente") return state.clientes.find((cliente) => cliente.id === user.clienteId) || null
   if (!state.empresaId) return null
-  return state.clientes.find((cliente) => cliente.id === state.empresaId) || null
+  return clientesDoEscritorio(state).find((cliente) => cliente.id === state.empresaId) || null
 }
 
 export function notasVisiveis(state: AppState) {
   const user = currentUser(state)
   if (!user) return []
-  if (user.role !== "admin") {
+  if (user.role === "cliente") {
     const cliente = state.clientes.find((item) => item.id === user.clienteId)
     if (!cliente) return []
     return state.notas.filter((nota) => nota.cliente_email === cliente.email)
   }
   const empresa = empresaEmFoco(state)
-  if (!empresa) return state.notas
-  return state.notas.filter((nota) => nota.cliente_email === empresa.email)
+  const emails = new Set((empresa ? [empresa] : clientesDoEscritorio(state)).map((cliente) => cliente.email))
+  return state.notas.filter((nota) => emails.has(nota.cliente_email))
 }
 
 export function noPeriodo(emissao: string, periodo: Periodo, today = new Date()) {
@@ -99,7 +109,7 @@ export function abrirSessao(state: AppState, email: string): { state: AppState; 
     const cliente = state.clientes.find((item) => item.id === user.clienteId) || state.clientes.find((item) => item.email.toLowerCase() === user.email)
     if (cliente && acessoBloqueado(state, cliente)) return { state, error: ACESSO_VENCIDO }
   }
-  return { state: { ...state, sessionEmail: user.email, empresaId: user.role === "admin" ? "" : user.clienteId || "" } }
+  return { state: { ...state, sessionEmail: user.email, empresaId: user.role === "cliente" ? user.clienteId || "" : "" } }
 }
 
 export function login(state: AppState, email: string, senha: string): { state: AppState; error?: string } {
@@ -292,35 +302,44 @@ export function excluirNota(state: AppState, id: string): { state: AppState; err
   return { state: { ...state, notas: state.notas.filter((nota) => nota.id !== id) } }
 }
 
-export function salvarCliente(state: AppState, cliente: Cliente, convidar: boolean): { state: AppState; error?: string; aviso?: string } {
+export function salvarCliente(
+  state: AppState,
+  cliente: Cliente,
+  senha: string,
+  autorEmail: string,
+): { state: AppState; error?: string; aviso?: string } {
   if (!cliente.razao_social.trim() || digits(cliente.cnpj).length !== 14) {
     return { state, error: "Informe razão social e CNPJ com 14 dígitos." }
   }
-  const existe = state.clientes.some((item) => item.id === cliente.id)
-  const clientes = existe
-    ? state.clientes.map((item) => (item.id === cliente.id ? cliente : item))
-    : [cliente, ...state.clientes]
+  if (!cliente.email.trim()) return { state, error: "Informe o e-mail de acesso do cliente." }
+  const email = cliente.email.trim().toLowerCase()
+  const senhaLimpa = senha.trim()
+  const usuario = state.users.find((user) => user.email === email)
+  if (!usuario && senhaLimpa.length < 4) return { state, error: "Crie uma senha de acesso com pelo menos 4 caracteres e envie ao cliente." }
+  if (senhaLimpa && senhaLimpa.length < 4) return { state, error: "A senha de acesso precisa de pelo menos 4 caracteres." }
+  if (usuario && usuario.role !== "cliente") return { state, error: "Este e-mail já pertence a um contador ou administrador." }
+  const salvo: Cliente = { ...cliente, email, criado_por: cliente.criado_por || autorEmail }
+  const existe = state.clientes.some((item) => item.id === salvo.id)
+  const clientes = existe ? state.clientes.map((item) => (item.id === salvo.id ? salvo : item)) : [salvo, ...state.clientes]
   let users = state.users
-  let aviso = ""
-  if (convidar && cliente.email) {
-    if (users.some((user) => user.email === cliente.email)) {
-      aviso = "Cliente salvo. O convite não pôde ser enviado (o e-mail já pode ter acesso)."
-    } else {
-      users = [
-        ...users,
-        {
-          id: uid("user"),
-          nome: cliente.nome_fantasia || cliente.razao_social,
-          email: cliente.email,
-          senha: "cliente",
-          role: "cliente",
-          clienteId: cliente.id,
-        },
-      ]
-      aviso = "Cliente cadastrado e convite de acesso preparado. Senha inicial: cliente."
-    }
+  let aviso = "Empresa salva. Envie o e-mail e a senha de acesso ao cliente."
+  if (usuario) {
+    users = users.map((user) => user.email === email ? { ...user, nome: salvo.nome_fantasia || salvo.razao_social, clienteId: salvo.id, ...(senhaLimpa ? { senha: senhaLimpa } : {}) } : user)
+    if (!senhaLimpa) aviso = "Empresa salva. A senha de acesso anterior foi mantida."
+  } else {
+    users = [...users, { id: uid("user"), nome: salvo.nome_fantasia || salvo.razao_social, email, senha: senhaLimpa, role: "cliente" as const, clienteId: salvo.id }]
   }
   return { state: { ...state, clientes, users }, aviso }
+}
+
+export function criarContador(state: AppState, input: { nome: string; email: string; senha: string }): { state: AppState; error?: string } {
+  const email = input.email.trim().toLowerCase()
+  if (!input.nome.trim() || !email || input.senha.trim().length < 4) {
+    return { state, error: "Informe nome, e-mail e uma senha com pelo menos 4 caracteres." }
+  }
+  if (state.users.some((user) => user.email === email)) return { state, error: "Este e-mail já tem acesso." }
+  const user: User = { id: uid("user"), nome: input.nome.trim(), email, senha: input.senha.trim(), role: "contador" }
+  return { state: { ...state, users: [...state.users, user] } }
 }
 
 export function salvarProduto(state: AppState, produto: Produto) {
@@ -486,6 +505,7 @@ export function clienteVazio(): Cliente {
     cancelar_acesso_vencido: false,
     observacao: "",
     arquivado: false,
+    criado_por: "",
   }
 }
 

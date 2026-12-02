@@ -8,7 +8,7 @@ import { Field } from "@/components/bits"
 import { abrirCertificado } from "@/lib/certificado"
 import { guardarCertificado, memorizarCertificado } from "@/lib/certificado-sessao"
 import { EMISSOR_CERTIFICADO_URL } from "@/lib/nfse-nacional"
-import { clienteVazio, salvarCliente } from "@/lib/domain"
+import { clienteVazio, currentUser, salvarCliente } from "@/lib/domain"
 import { dateBR, digits } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import type { Cliente } from "@/lib/types"
@@ -16,21 +16,36 @@ import type { Cliente } from "@/lib/types"
 const campo =
   "h-11 w-full rounded-lg border border-[#5b9cf5] bg-white px-3 text-[13px] text-slate-800 outline-none transition file:mr-3 file:rounded-md file:border file:border-[#5b9cf5] file:bg-white file:px-2 file:py-1 file:text-[12px] file:font-semibold focus:border-[#2f6bff] focus:ring-2 focus:ring-[#5b9cf5]/30"
 
-export function NovaEmpresa({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function NovaEmpresa({
+  open,
+  onOpenChange,
+  inicial,
+  onSaved,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  inicial?: Partial<Pick<Cliente, "razao_social" | "nome_fantasia" | "email" | "telefone">> | null
+  onSaved?: () => void
+}) {
   const { state, setState } = useStore()
   const [form, setForm] = useState<Cliente>(() => clienteVazio())
   const [buscando, setBuscando] = useState(false)
   const [senhaCertificado, setSenhaCertificado] = useState("")
+  const [senhaAcesso, setSenhaAcesso] = useState("")
   const [arquivo, setArquivo] = useState<File | null>(null)
   const [conectado, setConectado] = useState("")
 
+  const origem = inicial ? `${inicial.email || ""}|${inicial.razao_social || ""}|${inicial.telefone || ""}` : ""
   useEffect(() => {
     if (!open) return
-    setForm(clienteVazio())
+    setForm({ ...clienteVazio(), ...inicial })
     setSenhaCertificado("")
+    setSenhaAcesso("")
     setArquivo(null)
     setConectado("")
-  }, [open])
+    // A origem identifica o contato que abriu o cadastro.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, origem])
 
   async function buscarCnpj() {
     const cnpj = digits(form.cnpj)
@@ -116,6 +131,9 @@ export function NovaEmpresa({ open, onOpenChange }: { open: boolean; onOpenChang
           <Field label="Cidade"><input className={campo} value={form.cidade} onChange={(event) => setForm({ ...form, cidade: event.target.value })} /></Field>
           <Field label="UF"><input className={campo} value={form.uf} onChange={(event) => setForm({ ...form, uf: event.target.value })} /></Field>
           <Field label="E-mail de acesso" className="sm:col-span-2"><input className={campo} type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></Field>
+          <Field label="Senha de acesso" className="sm:col-span-2">
+            <input className={campo} type="text" autoComplete="new-password" value={senhaAcesso} onChange={(event) => setSenhaAcesso(event.target.value)} placeholder="Crie a senha e envie ao cliente" />
+          </Field>
           <Field label="Regime">
             <select className={campo} value={form.regime} onChange={(event) => setForm({ ...form, regime: event.target.value as Cliente["regime"] })}>
               <option value="simples">Simples Nacional</option>
@@ -181,15 +199,18 @@ export function NovaEmpresa({ open, onOpenChange }: { open: boolean; onOpenChang
                 toast.error("Abra o certificado digital com a senha antes de salvar a empresa.")
                 return
               }
+              const autor = currentUser(state)?.email || ""
               memorizarCertificado(digits(form.cnpj), { nome: form.certificado_nome, base64: form.certificado_conteudo, senha: form.certificado_senha })
-              const result = salvarCliente(state, { ...form, cnpj: digits(form.cnpj) }, true)
+              const result = salvarCliente(state, { ...form, cnpj: digits(form.cnpj), criado_por: form.criado_por || autor }, senhaAcesso, autor)
               if (result.error) {
                 toast.error(result.error)
                 return
               }
               setState(() => result.state)
               setSenhaCertificado("")
-              toast.success(result.aviso || "Empresa cadastrada.")
+              setSenhaAcesso("")
+              toast.success(result.aviso || "Empresa cadastrada. Envie o e-mail e a senha de acesso ao cliente.")
+              onSaved?.()
               onOpenChange(false)
             }}
           >

@@ -31,6 +31,17 @@ export default function LoginPage() {
     setEnviando(true)
     try {
       if (!cliente) {
+        const local = state.users.find((user) => user.email.toLowerCase() === email.trim().toLowerCase())
+        if (local?.role === "contador") {
+          const result = login(state, email, senha)
+          if (result.error) {
+            toast.error(result.error)
+            return
+          }
+          setState(() => result.state)
+          router.push("/dashboard")
+          return
+        }
         const response = await fetch("/api/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -163,15 +174,8 @@ export default function LoginPage() {
           Continuar com Google
         </button>
 
-        <p className="mt-4 text-center text-[13px] text-slate-500">
-          Ainda não tem acesso?{" "}
-          <Link href="/register" className="font-semibold text-[#2f6bff]">
-            Criar conta
-          </Link>
-        </p>
-
         <p className="mt-4 rounded-xl bg-[#f7f8fa] px-3 py-3 text-center text-[12px] leading-relaxed text-slate-500">
-          O perfil vem do cadastro do seu usuário: o administrador gerencia a carteira de clientes, e o cliente emite e consulta as notas da própria empresa.
+          As contas de cliente e de contador são criadas no painel do administrador. Use o e-mail e a senha que o escritório enviou.
         </p>
       </div>
     </div>

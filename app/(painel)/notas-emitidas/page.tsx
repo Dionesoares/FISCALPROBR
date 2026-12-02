@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { controlClass, EmptyState, Field } from "@/components/bits"
 import { certificadoDaEmpresa, guardarCertificado } from "@/lib/certificado-sessao"
-import { atualizarNota, cancelarNota, empresaEmFoco, excluirNota, incorporarNotasPortal, notasVisiveis, transmitir } from "@/lib/domain"
+import { atualizarNota, cancelarNota, clientesDoEscritorio, empresaEmFoco, excluirNota, incorporarNotasPortal, notasVisiveis, transmitir } from "@/lib/domain"
 import { baixarDanfse, baixarXml } from "@/lib/danfse"
 import { dateBR, money } from "@/lib/format"
 import { useStore } from "@/lib/store"
@@ -41,7 +41,7 @@ export default function NotasPage() {
   const [arquivo, setArquivo] = useState<File | null>(null)
   const [senhaCertificado, setSenhaCertificado] = useState("")
   const empresaAtual = empresaEmFoco(state)
-  const empresas = state.clientes.filter((cliente) => !cliente.arquivado)
+  const empresas = clientesDoEscritorio(state).filter((cliente) => !cliente.arquivado)
   const [empresaId, setEmpresaId] = useState(empresaAtual?.id || empresas[0]?.id || "")
   const empresaEscolhida = empresas.find((cliente) => cliente.id === empresaId) || null
   const certificadoSalvo = empresaEscolhida ? certificadoDaEmpresa(empresaEscolhida.cnpj, empresaEscolhida) : null

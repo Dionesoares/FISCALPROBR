@@ -36,6 +36,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# cadastros recebidos pelos links de pagamento
+/data/comercial.json
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

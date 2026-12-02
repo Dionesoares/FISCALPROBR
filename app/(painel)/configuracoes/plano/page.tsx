@@ -1,19 +1,19 @@
 "use client"
 
 import Link from "next/link"
-import { currentUser, empresaEmFoco } from "@/lib/domain"
+import { clientesDoEscritorio, currentUser, ehEscritorio, empresaEmFoco } from "@/lib/domain"
 import { dateBR, money } from "@/lib/format"
 import { useStore } from "@/lib/store"
 
 export default function PlanoConfigPage() {
   const { state } = useStore()
-  const admin = currentUser(state)?.role === "admin"
+  const escritorio = ehEscritorio(currentUser(state))
   const empresa = empresaEmFoco(state)
-  if (admin && !empresa) {
+  if (escritorio && !empresa) {
     return (
       <section className="rounded-xl border border-card-line bg-card p-4">
         <h2 className="font-heading font-bold">Licença do escritório</h2>
-        <p className="mt-1 text-[13px] text-muted-foreground">{state.clientes.filter((item) => !item.arquivado).length} empresas atendidas nesta conta.</p>
+        <p className="mt-1 text-[13px] text-muted-foreground">{clientesDoEscritorio(state).filter((item) => !item.arquivado).length} empresas atendidas nesta conta.</p>
         <Link href="/planos" className="mt-3 inline-block text-[13px] font-semibold text-primary">Ver planos e cobranças</Link>
       </section>
     )

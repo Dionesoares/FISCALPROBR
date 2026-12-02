@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import {
+  Bell,
   Building2,
   ChevronDown,
   CreditCard,
@@ -23,7 +24,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { NovaEmpresa } from "@/components/nova-empresa"
-import { acessoBloqueado, currentUser, empresaEmFoco } from "@/lib/domain"
+import { acessoBloqueado, clientesDoEscritorio, currentUser, empresaEmFoco, ehEscritorio } from "@/lib/domain"
 import { formatCnpj } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import { cn } from "cn"
@@ -47,6 +48,13 @@ const adminMenu: Group[] = [
     label: "Planos e cobranças",
     icon: CreditCard,
     href: "/planos",
+    items: [],
+  },
+  {
+    id: "notificacoes",
+    label: "Notificações",
+    icon: Bell,
+    href: "/notificacoes",
     items: [],
   },
   {
@@ -86,6 +94,7 @@ const titles: Record<string, [string, string]> = {
   "/vendas": ["Vendas", "Vendas registradas no mês"],
   "/produtos": ["Produtos", "Seus preços e produtos por cliente"],
   "/planos": ["Planos e cobranças", "Valores, vencimentos e links de pagamento"],
+  "/notificacoes": ["Notificações", "Contatos que chegaram pelos links de pagamento"],
   "/rtc": ["Calculadora RTC", "IBS, CBS e transição da reforma tributária"],
   "/creditos-tributarios": ["Central de créditos", "Restituição e compensação de créditos tributários"],
   "/clientes": ["Clientes", "Certificado e notas do mês"],
@@ -114,12 +123,12 @@ function Nav({
   onNavigate,
   onSair,
 }: {
-  role: "admin" | "cliente"
+  role: "admin" | "contador" | "cliente"
   pathname: string
   onNavigate?: () => void
   onSair?: () => void
 }) {
-  const groups = role === "admin" ? adminMenu : clienteMenu
+  const groups = role === "cliente" ? clienteMenu : role === "admin" ? adminMenu : adminMenu.filter((group) => group.id !== "notificacoes")
   const atual = groups.find((group) => group.items.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`)))?.id
   const [open, setOpen] = useState<string[]>(atual ? [atual] : [])
   const itemClass = (on: boolean) => cn(
@@ -197,7 +206,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const user = currentUser(state)
   const empresa = empresaEmFoco(state)
   const [title, subtitle] = titleFor(pathname)
-  const ativas = state.clientes.filter((item) => !item.arquivado)
+  const ativas = clientesDoEscritorio(state).filter((item) => !item.arquivado)
   const carteira = `${ativas.length} empresas na carteira`
 
   useEffect(() => {
@@ -218,7 +227,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
     return <div className="grid min-h-screen place-items-center bg-[#f4f6fb] text-sm text-slate-500">Abrindo o painel...</div>
   }
 
-  const role = user.role === "admin" ? "admin" : "cliente"
+  const role = user.role
+  const escritorio = ehEscritorio(user)
 
   function sair() {
     setState((current) => ({ ...current, sessionEmail: null }))
@@ -244,7 +254,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <Button variant="outline" size="icon" className="border-slate-200 bg-white lg:hidden" onClick={() => setMobile(true)} aria-label="Abrir menu">
               <Menu />
             </Button>
-            {role === "admin" ? (
+            {escritorio ? (
               <div className="relative">
                 <button
                   type="button"
@@ -300,7 +310,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 </span>
               </div>
             )}
-            {role === "admin" && (
+            {escritorio && (
               <button
                 type="button"
                 onClick={() => setNovaEmpresa(true)}
@@ -355,7 +365,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 <div className="absolute right-0 z-30 mt-1 w-52 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
                   <div className="px-3 py-2">
                     <div className="text-[13px] font-semibold">{user.nome}</div>
-                    <div className="text-[11px] text-slate-400">{user.role === "admin" ? "Administrador contador" : "Cliente"}</div>
+                    <div className="text-[11px] text-slate-400">{user.role === "admin" ? "Administrador" : user.role === "contador" ? "Contador" : "Cliente"}</div>
                   </div>
                   <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] hover:bg-slate-50" onClick={sair}>
                     <LogOut className="size-3.5" /> Sair
@@ -375,7 +385,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
-      {role === "admin" && <NovaEmpresa open={novaEmpresa} onOpenChange={setNovaEmpresa} />}
+      {escritorio && <NovaEmpresa open={novaEmpresa} onOpenChange={setNovaEmpresa} />}
       {role === "cliente" && (
         <>
           <button

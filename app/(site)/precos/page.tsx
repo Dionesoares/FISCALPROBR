@@ -1,43 +1,12 @@
 import type { Metadata } from "next"
-import Link from "next/link"
-import { Check, CreditCard } from "lucide-react"
+import { Check } from "lucide-react"
+import { AssinarPlano } from "@/components/assinar-plano"
+import { PLANOS_SITE } from "@/lib/planos-site"
 
 export const metadata: Metadata = {
   title: "Planos · FISCALPROBR",
   description: "Mensalidade por empresa, sem taxa de adesão. Pagamento pelo link seguro da Stripe, por cartão ou Pix.",
 }
-
-const planos = [
-  {
-    nome: "Completo",
-    texto: "Emissão + captura de XML",
-    preco: "R$ 59,90",
-    periodo: "/mês",
-    recursos: [
-      "Tudo do Essencial",
-      "Captura automática de NF-e, NFC-e, CT-e e NFS-e",
-      "XML e PDF em lote",
-      "Integração com contabilidade",
-    ],
-    destaque: false,
-  },
-  {
-    nome: "Semestral",
-    texto: "Emissão de NFS-e para uma empresa",
-    preco: "R$ 305,00",
-    periodo: "/semestre",
-    recursos: ["Emissão de NFS-e ilimitada", "Certificado A1 monitorado", "Relatório mensal, tudo do plano mensal."],
-    destaque: true,
-  },
-  {
-    nome: "Anual Completo",
-    texto: "Plano Completo acesso a todo o sistema e contato direto ao suporte",
-    preco: "R$ 439,90",
-    periodo: "/ano",
-    recursos: ["Plano Completo acesso a todo o sistema.", "Suporte prioritário"],
-    destaque: false,
-  },
-]
 
 export default function PrecosPage() {
   return (
@@ -47,12 +16,12 @@ export default function PrecosPage() {
         Mensalidade por empresa, sem taxa de adesão
       </h1>
       <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-slate-500">
-        Cada plano inclui o painel do cliente, a emissão de notas e a calculadora da reforma. O pagamento é feito pelo link seguro da Stripe, por cartão ou Pix.
+        Cada plano inclui o painel do cliente, a emissão de notas e a calculadora da reforma. O pagamento é feito pelo link seguro da Stripe, por cartão ou Pix. Depois de pagar, confirme o contato para o administrador liberar o acesso.
       </p>
       <div className="mt-10 grid items-stretch gap-5 lg:grid-cols-3">
-        {planos.map((plano) => (
+        {PLANOS_SITE.map((plano) => (
           <article
-            key={plano.nome}
+            key={plano.id}
             className={
               plano.destaque
                 ? "relative flex flex-col rounded-2xl border-2 border-[#2f6bff] bg-white p-6 shadow-[0_16px_40px_-18px_rgba(47,107,255,0.45)]"
@@ -78,13 +47,7 @@ export default function PrecosPage() {
                 </li>
               ))}
             </ul>
-            <Link
-              href="/register"
-              className="mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-card-line bg-[#2f6bff] text-sm font-semibold text-white hover:bg-[#2458d6]"
-            >
-              <CreditCard className="size-4" />
-              Assinar
-            </Link>
+            <AssinarPlano planoId={plano.id} nome={plano.nome} />
           </article>
         ))}
       </div>

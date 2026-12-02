@@ -4,14 +4,14 @@ import { toast } from "sonner"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { controlClass, Field } from "@/components/bits"
-import { currentUser, empresaEmFoco } from "@/lib/domain"
+import { clientesDoEscritorio, currentUser, ehEscritorio, empresaEmFoco } from "@/lib/domain"
 import { dateBR, formatCnpj } from "@/lib/format"
 import { useStore } from "@/lib/store"
 
 export default function EmpresaConfigPage() {
   const { state, setState } = useStore()
-  const admin = currentUser(state)?.role === "admin"
-  const empresa = empresaEmFoco(state) || (admin ? state.clientes[0] : null)
+  const escritorio = ehEscritorio(currentUser(state))
+  const empresa = empresaEmFoco(state) || (escritorio ? clientesDoEscritorio(state)[0] : null)
   const [nomeCert, setNomeCert] = useState(empresa?.certificado_nome || "")
   const [validade, setValidade] = useState(empresa?.certificado_validade || "")
   if (!empresa) return <p className="text-sm text-muted-foreground">Nenhuma empresa vinculada ao seu usuário. Peça ao escritório para cadastrar o seu e-mail na empresa.</p>

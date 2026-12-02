@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { currentUser } from "@/lib/domain"
+import { clientesDoEscritorio, currentUser, ehEscritorio } from "@/lib/domain"
 import { useStore } from "@/lib/store"
 import { cn } from "cn"
 
@@ -16,14 +16,15 @@ const links = [
 export default function ConfigLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const { state, setState } = useStore()
-  const admin = currentUser(state)?.role === "admin"
+  const escritorio = ehEscritorio(currentUser(state))
+  const carteira = clientesDoEscritorio(state)
   return (
     <div className="space-y-4">
-      {admin && (
+      {escritorio && (
         <label className="block max-w-md text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
           Empresa (cliente)
           <select className="mt-1 h-10 w-full rounded-lg border border-input bg-card px-3 text-[13px] font-medium normal-case" value={state.empresaId} onChange={(event) => setState((current) => ({ ...current, empresaId: event.target.value }))}>
-            {state.clientes.map((cliente) => <option key={cliente.id} value={cliente.id}>{cliente.razao_social}</option>)}
+            {carteira.map((cliente) => <option key={cliente.id} value={cliente.id}>{cliente.razao_social}</option>)}
           </select>
         </label>
       )}

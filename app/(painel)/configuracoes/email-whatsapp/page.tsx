@@ -4,12 +4,12 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { controlClass, Field } from "@/components/bits"
-import { comunicacaoDe, currentUser, empresaEmFoco } from "@/lib/domain"
+import { clientesDoEscritorio, comunicacaoDe, currentUser, ehEscritorio, empresaEmFoco } from "@/lib/domain"
 import { useStore } from "@/lib/store"
 
 export default function EmailPage() {
   const { state, setState } = useStore()
-  const empresa = empresaEmFoco(state) || (currentUser(state)?.role === "admin" ? state.clientes[0] : null)
+  const empresa = empresaEmFoco(state) || (ehEscritorio(currentUser(state)) ? clientesDoEscritorio(state)[0] : null)
   const atual = empresa ? comunicacaoDe(state, empresa.id) : null
   const [form, setForm] = useState(atual)
   if (!empresa || !form) return <p className="text-sm text-muted-foreground">Nenhuma empresa vinculada ao seu usuário.</p>

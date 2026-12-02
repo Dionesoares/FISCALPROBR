@@ -49,7 +49,6 @@ export default function NotificacoesPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="font-heading text-xl font-bold">Notificações</h2>
         <p className="text-[13px] text-slate-500">Pessoas que confirmaram o contato depois de pagar pelo link da Stripe. Entre em contato e finalize o cadastro para liberar o acesso.</p>
       </div>
       {lista.length === 0 ? <EmptyState title="Nenhum contato recebido" text="Quando alguém pagar e confirmar os dados, o contato aparece aqui." /> : (

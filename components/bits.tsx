@@ -41,16 +41,16 @@ export function Metric({
   tone?: "blue" | "green" | "red" | "amber"
 }) {
   const tones = {
-    blue: "bg-primary/10 text-primary",
-    green: "bg-emerald-50 text-emerald-700",
-    red: "bg-red-50 text-red-700",
-    amber: "bg-amber-50 text-amber-800",
+    blue: "text-slate-400",
+    green: "text-emerald-600",
+    red: "text-red-600",
+    amber: "text-amber-700",
   }
   return (
-    <article className="rounded-xl border border-card-line bg-card p-4">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className={cn("mt-2 inline-flex rounded-md px-2 py-1 text-[20px] font-bold", tones[tone])}>{value}</p>
-      <p className="mt-2 text-[12px] text-muted-foreground">{hint}</p>
+    <article className="rounded-2xl border border-[#e7e9ef] bg-white px-5 py-4">
+      <p className="text-[13px] text-slate-500">{label}</p>
+      <p className="mt-3 font-heading text-[26px] font-bold tracking-tight text-slate-950">{value}</p>
+      <p className={cn("mt-1 text-[12px]", tones[tone])}>{hint}</p>
     </article>
   )
 }

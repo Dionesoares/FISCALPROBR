@@ -28,10 +28,10 @@ export default function DashboardPage() {
     .sort((a, b) => String(b.emissao).localeCompare(String(a.emissao)))
     .slice(0, 6)
   const cards = [
-    { label: "NFS-e emitidas", value: String(resumo.quantidade), icon: CheckCircle2, tone: "text-emerald-500" },
-    { label: "Valor total emitido", value: money(resumo.valor), icon: FileText, tone: "text-[#2f6bff]" },
-    { label: "NFS-e canceladas", value: String(resumo.canceladas), icon: Ban, tone: "text-red-500" },
-    { label: "Em processamento", value: String(resumo.processamento), icon: Clock3, tone: "text-[#2f6bff]" },
+    { label: "NFS-e emitidas", value: String(resumo.quantidade), icon: CheckCircle2, box: "bg-emerald-50 text-emerald-500" },
+    { label: "Valor total emitido", value: money(resumo.valor), icon: FileText, box: "bg-[#eef4ff] text-[#3b82f6]" },
+    { label: "NFS-e canceladas", value: String(resumo.canceladas), icon: Ban, box: "bg-red-50 text-red-500" },
+    { label: "Em processamento", value: String(resumo.processamento), icon: Clock3, box: "bg-[#eef4ff] text-[#3b82f6]" },
   ]
 
   return (
@@ -44,7 +44,7 @@ export default function DashboardPage() {
         <select
           value={periodo}
           onChange={(event) => setPeriodo(event.target.value as Periodo)}
-          className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 shadow-sm"
+          className="h-10 rounded-xl border border-[#e6e8ee] bg-white px-3 text-[13px] font-medium text-slate-600"
           aria-label="Período"
         >
           <option value="mes">Este mês</option>
@@ -55,31 +55,35 @@ export default function DashboardPage() {
       </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (
-          <article key={card.label} className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-sm">
+          <article key={card.label} className="flex items-center justify-between rounded-2xl border border-[#e7e9ef] bg-white px-5 py-4">
             <div>
               <p className="text-[13px] text-slate-500">{card.label}</p>
-              <p className="mt-2 font-heading text-[28px] font-bold tracking-tight text-slate-950">{card.value}</p>
+              <p className="mt-3 font-heading text-[26px] font-bold tracking-tight text-slate-950">{card.value}</p>
             </div>
-            <card.icon className={`size-5 ${card.tone}`} />
+            <span className={`flex size-9 items-center justify-center rounded-xl ${card.box}`}>
+              <card.icon className="size-4" />
+            </span>
           </article>
         ))}
       </div>
-      <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
-          <h2 className="text-[15px] font-semibold text-slate-900">Últimas emissões</h2>
+      <section className="rounded-2xl border border-[#e7e9ef] bg-white">
+        <div className="flex items-center justify-between gap-3 border-b border-[#f0f2f6] px-5 py-3">
+          <h2 className="text-[15px] font-semibold text-slate-800">Últimas emissões</h2>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setLoteOpen(true)} className="hidden h-8 items-center rounded-lg border border-slate-200 px-2.5 text-[12px] font-medium text-slate-600 hover:bg-slate-50 sm:inline-flex">
+            <button type="button" onClick={() => setLoteOpen(true)} className="hidden h-8 items-center rounded-lg border border-[#e6e8ee] bg-white px-2.5 text-[12px] font-medium text-slate-600 hover:bg-slate-50 sm:inline-flex">
               {escritorio ? "Gerar notas em grupo" : "Notas em grupo"}
             </button>
-            <Link href="/notas-emitidas" className="inline-flex h-8 items-center rounded-lg border border-slate-200 px-2.5 text-[12px] font-medium text-slate-600 hover:bg-slate-50">
+            <Link href="/notas-emitidas" className="inline-flex h-8 items-center rounded-lg border border-[#e6e8ee] bg-white px-2.5 text-[12px] font-medium text-slate-600 hover:bg-slate-50">
               Ver todas as NFS-e
             </Link>
           </div>
         </div>
         {emissoes.length === 0 ? (
-          <div className="grid place-items-center px-4 py-16 text-center">
-            <Inbox className="size-8 text-slate-300" />
-            <p className="mt-3 text-[13px] text-slate-500">Nenhuma NFS-e encontrada neste período.</p>
+          <div className="grid place-items-center px-4 py-20 text-center">
+            <span className="flex size-10 items-center justify-center rounded-full bg-slate-50 text-slate-300">
+              <Inbox className="size-5" />
+            </span>
+            <p className="mt-3 text-[13px] text-slate-400">Nenhuma NFS-e encontrada neste período.</p>
           </div>
         ) : (
           <ul>

@@ -30,6 +30,10 @@ const nomes: Record<string, string> = {
 export default function NotasPage() {
   const { state, setState } = useStore()
   const [busca, setBusca] = useState("")
+  useEffect(() => {
+    const valor = new URLSearchParams(window.location.search).get("busca")
+    if (valor) setBusca(valor)
+  }, [])
   const [situacao, setSituacao] = useState<"" | SituacaoNota>("")
   const [cancelar, setCancelar] = useState<Nota | null>(null)
   const [editar, setEditar] = useState<Nota | null>(null)

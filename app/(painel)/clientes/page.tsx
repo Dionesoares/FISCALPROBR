@@ -57,8 +57,7 @@ export default function ClientesPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="font-heading text-xl font-bold">{escritorio ? "Clientes" : "Minha empresa"}</h2>
-          <p className="text-[12px] text-muted-foreground">{principal ? "Empresas de toda a carteira. Cada contador vê só as empresas que ele mesmo cadastrou." : escritorio ? "Empresas cadastradas neste painel." : "Os dados cadastrais são mantidos pelo escritório."}</p>
+          <p className="text-[13px] text-slate-500">{principal ? "Empresas de toda a carteira. Cada contador vê só as empresas que ele mesmo cadastrou." : escritorio ? "Empresas cadastradas neste painel." : "Os dados cadastrais são mantidos pelo escritório."}</p>
         </div>
         {escritorio && (
           <div className="flex gap-2">

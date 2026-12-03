@@ -141,27 +141,25 @@ async function transmitirDps(certificado: CertificadoAberto, pedido: PedidoDps):
   const xml = assinarDps(dps.xml, dps.id, certificado)
   const corpo = JSON.stringify({ dpsXmlGZipB64: gzipSync(Buffer.from(xml, "utf8")).toString("base64") })
   const resposta = await postar(certificado, corpo)
-  let dados: Record<string, unknown> | null = null
-  try {
-    dados = JSON.parse(resposta.texto) as Record<string, unknown>
-  } catch {
-    dados = null
-  }
+  return lerRespostaEmissao(resposta.status, resposta.texto, dps.id, pedido.numero)
+}
+
+export function lerRespostaEmissao(status: number, corpo: string, protocoloFallback = "", numero = ""): ResultadoEmissao {
+  const dados = json(corpo)
   const mensagem = mensagens(dados)
-  if (resposta.status < 200 || resposta.status >= 300 || mensagem) {
-    const textoLivre = dados ? "" : resposta.texto.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 240)
+  if (status < 200 || status >= 300 || mensagem) {
+    const textoLivre = dados ? "" : corpo.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 240)
     if (/access is denied|credentials that you supplied/i.test(textoLivre)) {
       throw new Error("A Receita Federal não aceitou este certificado na conexão. Use o certificado digital A1 da empresa.")
     }
-    throw new Error(mensagem || textoLivre || `O ambiente nacional recusou a DPS (${resposta.status}).`)
+    throw new Error(mensagem || textoLivre || `O ambiente nacional recusou a DPS (${status}).`)
   }
-  const compactado = texto(dados, "nfseXmlGZipB64", "NfseXmlGZipB64")
-  const xmlNota = compactado ? gunzipSync(Buffer.from(compactado, "base64")).toString("utf8") : ""
-  const chave = texto(dados, "chaveAcesso", "ChaveAcesso") || chaveDoXml(xmlNota)
-  if (!/^[0-9]{50}$/.test(chave) || !xmlNota.includes("<NFSe")) {
+  const xmlNota = abrirXmlNota(buscar(dados, "nfseXmlGZipB64"))
+  const chave = buscar(dados, "chaveAcesso") || chaveDoXml(xmlNota)
+  if (!/^[0-9]{50}$/.test(chave) || !/<NFSe[\s>]/.test(xmlNota)) {
     throw new Error("O ambiente nacional respondeu sem a NFS-e autorizada.")
   }
-  return { chave, xml: xmlNota, protocolo: texto(dados, "idDps", "IdDps") || dps.id, numero: pedido.numero }
+  return { chave, xml: xmlNota, protocolo: buscar(dados, "idDps") || protocoloFallback, numero }
 }
 
 async function codigoMunicipio(nome: string, uf: string) {
@@ -226,7 +224,18 @@ function postar(certificado: CertificadoAberto, corpo: string) {
       (resposta) => {
         const partes: Buffer[] = []
         resposta.on("data", (parte) => partes.push(Buffer.isBuffer(parte) ? parte : Buffer.from(parte)))
-        resposta.on("end", () => resolve({ status: resposta.statusCode || 0, texto: Buffer.concat(partes).toString("utf8").slice(0, 4000) }))
+        resposta.on("end", () => {
+          let bruto = Buffer.concat(partes)
+          const encoding = String(resposta.headers["content-encoding"] || "")
+          if (encoding.includes("gzip") || (bruto.length > 2 && bruto[0] === 0x1f && bruto[1] === 0x8b)) {
+            try {
+              bruto = Buffer.from(gunzipSync(bruto))
+            } catch {
+              bruto = Buffer.concat(partes)
+            }
+          }
+          resolve({ status: resposta.statusCode || 0, texto: bruto.toString("utf8") })
+        })
       },
     )
     requisicao.on("timeout", () => requisicao.destroy(new Error("O ambiente nacional não respondeu a tempo.")))
@@ -243,12 +252,38 @@ function postar(certificado: CertificadoAberto, corpo: string) {
   })
 }
 
-function texto(dados: Record<string, unknown> | null, ...chaves: string[]) {
-  for (const chave of chaves) {
-    const valor = dados?.[chave]
-    if (typeof valor === "string" && valor) return valor
+function json(corpo: string) {
+  try {
+    const dados = JSON.parse(corpo) as unknown
+    return dados && typeof dados === "object" ? dados as Record<string, unknown> : null
+  } catch {
+    return null
+  }
+}
+
+function buscar(dados: unknown, nome: string): string {
+  const alvo = nome.toLowerCase()
+  const fila = [dados]
+  while (fila.length) {
+    const atual = fila.shift()
+    if (!atual || typeof atual !== "object") continue
+    for (const [chave, valor] of Object.entries(atual)) {
+      if (chave.toLowerCase() === alvo && typeof valor === "string" && valor) return valor
+      if (valor && typeof valor === "object") fila.push(valor)
+    }
   }
   return ""
+}
+
+function abrirXmlNota(compactado: string) {
+  if (!compactado) return ""
+  const bytes = Buffer.from(compactado.replace(/\s/g, ""), "base64")
+  try {
+    return gunzipSync(bytes).toString("utf8")
+  } catch {
+    const texto = bytes.toString("utf8")
+    return texto.includes("<") ? texto : ""
+  }
 }
 
 function mensagens(dados: Record<string, unknown> | null) {

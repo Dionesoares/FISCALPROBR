@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { useRouter } from "next/navigation"
 import { Download, FileSpreadsheet, Plus } from "lucide-react"
 import { toast } from "sonner"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -16,6 +17,7 @@ const campo =
 
 export function EmitirPlanilha({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { state, setState } = useStore()
+  const router = useRouter()
   const usuario = currentUser(state)
   const foco = empresaEmFoco(state)
   const carteira = clientesDoEscritorio(state).filter((item) => !item.arquivado)
@@ -171,10 +173,12 @@ export function EmitirPlanilha({ open, onOpenChange }: { open: boolean; onOpenCh
         autorizadas += 1
       }
       if (autorizadas) setState(() => atual)
-      if (autorizadas && !falhas.length) toast.success(`${autorizadas} NFS-e autorizada(s) no ambiente nacional.`)
-      else if (autorizadas) toast.error(`${autorizadas} nota(s) autorizada(s). A emissão parou: ${falhas[0]}`)
+      if (autorizadas && !falhas.length) {
+        toast.success(`${autorizadas} NFS-e autorizada(s). O PDF e o XML estão em Últimas emissões.`)
+        fechar(false)
+        router.push("/dashboard")
+      } else if (autorizadas) toast.error(`${autorizadas} nota(s) autorizada(s). A emissão parou: ${falhas[0]}`)
       else toast.error(falhas[0] || "Nenhuma nota foi autorizada.")
-      if (autorizadas && !falhas.length) fechar(false)
     } catch {
       if (autorizadas) setState(() => atual)
       toast.error("A transmissão do lote foi interrompida.")

@@ -88,6 +88,10 @@ const outro = salvarCliente(comContador.state, { ...clienteVazio(), id: "c-admin
 const proprio = salvarCliente(outro.state, { ...clienteVazio(), id: "c-cont", razao_social: "Cliente do Contador", cnpj: "44555666000172", email: "cont-cli@exemplo.com" }, "senha2", "contador@exemplo.com")
 const sessaoContador = abrirSessao(proprio.state, "contador@exemplo.com").state
 assert.deepEqual(clientesDoEscritorio(sessaoContador).map((cliente) => cliente.id), ["c-cont"])
+const notaDoCliente = criarNota(abrirSessao(proprio.state, "dione2010@gmail.com").state, { ...base, cliente_email: "outro@exemplo.com", cliente_cnpj: "11222333000181", cliente_nome: "Cliente do Admin" })
+const visaoCliente = notasVisiveis(abrirSessao(notaDoCliente.state, "admin-cli@exemplo.com").state)
+assert.equal(visaoCliente.length, 1)
+assert.equal(notasVisiveis({ ...notaDoCliente.state, sessionEmail: "dione2010@gmail.com", empresaId: "" }).some((nota) => nota.cliente_cnpj === "11222333000181"), true)
 assert.equal(salvarCliente(seed, { ...clienteVazio(), razao_social: "Sem senha", cnpj: "11222333000181", email: "novo@exemplo.com" }, "", "dione2010@gmail.com").error, "Crie uma senha de acesso com pelo menos 4 caracteres e envie ao cliente.")
 
 console.log("domain ok")

@@ -251,8 +251,8 @@ export default function EmitirPage() {
         notas: result.state.notas.map((nota) => (nota.id === autorizada.id ? autorizada : nota)),
       }))
       setSenhaCertificado("")
-      toast.success(`NFS-e nº ${autorizada.numero} autorizada no ambiente nacional.`)
-      router.push("/notas-emitidas")
+      toast.success(`NFS-e nº ${autorizada.numero} autorizada. O PDF e o XML estão em Últimas emissões.`)
+      router.push("/dashboard")
     } catch {
       toast.error("Não foi possível transmitir a NFS-e ao ambiente nacional.")
     } finally {

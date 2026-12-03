@@ -47,17 +47,26 @@ export function empresaEmFoco(state: AppState): Cliente | null {
   return clientesDoEscritorio(state).find((cliente) => cliente.id === state.empresaId) || null
 }
 
+function mesmaEmpresa(nota: { cliente_email?: string; cliente_cnpj?: string; cnpj_emitente?: string }, cliente: { email: string; cnpj: string }) {
+  const emailNota = String(nota.cliente_email || "").trim().toLowerCase()
+  const emailCliente = cliente.email.trim().toLowerCase()
+  if (emailNota && emailCliente && emailNota === emailCliente) return true
+  const cnpjNota = digits(nota.cliente_cnpj || nota.cnpj_emitente || "")
+  const cnpjCliente = digits(cliente.cnpj)
+  return cnpjNota.length === 14 && cnpjNota === cnpjCliente
+}
+
 export function notasVisiveis(state: AppState) {
   const user = currentUser(state)
   if (!user) return []
   if (user.role === "cliente") {
-    const cliente = state.clientes.find((item) => item.id === user.clienteId)
+    const cliente = state.clientes.find((item) => item.id === user.clienteId) || state.clientes.find((item) => item.email.trim().toLowerCase() === user.email.trim().toLowerCase())
     if (!cliente) return []
-    return state.notas.filter((nota) => nota.cliente_email === cliente.email)
+    return state.notas.filter((nota) => mesmaEmpresa(nota, cliente))
   }
   const empresa = empresaEmFoco(state)
-  const emails = new Set((empresa ? [empresa] : clientesDoEscritorio(state)).map((cliente) => cliente.email))
-  return state.notas.filter((nota) => emails.has(nota.cliente_email))
+  const carteira = empresa ? [empresa] : clientesDoEscritorio(state)
+  return state.notas.filter((nota) => carteira.some((cliente) => mesmaEmpresa(nota, cliente)))
 }
 
 export function noPeriodo(emissao: string, periodo: Periodo, today = new Date()) {

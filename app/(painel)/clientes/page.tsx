@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { ChevronDown } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { BaixarNota } from "@/components/baixar-nota"
 import { controlClass, EmptyState, Field } from "@/components/bits"
 import { abrirCertificado } from "@/lib/certificado"
@@ -43,7 +43,7 @@ export default function ClientesPage() {
   const [busca, setBusca] = useState("")
   const [editando, setEditando] = useState<Cliente | null>(null)
   const [senhaAcesso, setSenhaAcesso] = useState("")
-  const [contadorAberto, setContadorAberto] = useState(false)
+  const [tipoCadastro, setTipoCadastro] = useState<"cliente" | "contador">("cliente")
   const [contador, setContador] = useState({ nome: "", email: "", senha: "" })
   const [senhaCertificado, setSenhaCertificado] = useState("")
   const [arquivo, setArquivo] = useState<File | null>(null)
@@ -109,8 +109,7 @@ export default function ClientesPage() {
         </div>
         {escritorio && (
           <div className="flex gap-2">
-            <Button onClick={() => setEditando(clienteVazio())}>Adicionar cliente</Button>
-            {principal && <Button variant="outline" onClick={() => setContadorAberto(true)}>Cadastrar contador</Button>}
+            <Button onClick={() => { setTipoCadastro("cliente"); setContador({ nome: "", email: "", senha: "" }); setEditando(clienteVazio()) }}>{principal ? "Novo cadastro" : "Adicionar cliente"}</Button>
           </div>
         )}
       </div>
@@ -172,7 +171,7 @@ export default function ClientesPage() {
                         <ChevronDown className={cn("size-3.5 transition", aberto && "rotate-180")} />
                         {aberto ? "Recolher" : "Expandir"}
                       </Button>
-                      {escritorio && <Button size="sm" variant="outline" onClick={() => setEditando(cliente)}>Editar cliente</Button>}
+                      {escritorio && <Button size="sm" variant="outline" onClick={() => { setTipoCadastro("cliente"); setEditando(cliente) }}>Editar cliente</Button>}
                     </div>
                   </div>
                 </div>
@@ -210,8 +209,23 @@ export default function ClientesPage() {
       )}
       <Dialog open={!!editando} onOpenChange={(open) => !open && setEditando(null)}>
         <DialogContent className="max-h-[90vh] overflow-y-auto border border-card-line sm:max-w-xl">
-          <DialogHeader><DialogTitle>{editando && state.clientes.some((item) => item.id === editando.id) ? "Editar cliente" : "Adicionar cliente"}</DialogTitle></DialogHeader>
-          {editando && (
+          <DialogHeader><DialogTitle>{editando && state.clientes.some((item) => item.id === editando.id) ? "Editar cliente" : tipoCadastro === "contador" ? "Cadastrar contador" : "Adicionar cliente"}</DialogTitle></DialogHeader>
+          {editando && principal && !state.clientes.some((item) => item.id === editando.id) && (
+            <Field label="Tipo de cadastro">
+              <select className={campo} value={tipoCadastro} onChange={(event) => setTipoCadastro(event.target.value as "cliente" | "contador")}>
+                <option value="cliente">Cliente</option>
+                <option value="contador">Contador</option>
+              </select>
+              {tipoCadastro === "contador" && <p className="mt-2 text-[12px] leading-relaxed text-slate-500">O contador entra no mesmo login do administrador. O painel dele tem só o cadastro de clientes, a emissão de NFS-e e a gestão fiscal.</p>}
+            </Field>
+          )}
+          {editando && tipoCadastro === "contador" && !state.clientes.some((item) => item.id === editando.id) ? (
+            <div className="grid gap-3">
+              <Field label="Nome"><input className={campo} value={contador.nome} onChange={(event) => setContador({ ...contador, nome: event.target.value })} /></Field>
+              <Field label="E-mail"><input className={campo} type="email" value={contador.email} onChange={(event) => setContador({ ...contador, email: event.target.value })} /></Field>
+              <Field label="Senha de acesso"><input className={campo} type="text" autoComplete="new-password" value={contador.senha} onChange={(event) => setContador({ ...contador, senha: event.target.value })} placeholder="Crie a senha e envie ao contador" /></Field>
+            </div>
+          ) : editando && (
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Razão social" className="sm:col-span-2"><input className={campo} value={editando.razao_social} onChange={(event) => setEditando({ ...editando, razao_social: event.target.value })} /></Field>
               <Field label="Nome fantasia"><input className={campo} value={editando.nome_fantasia} onChange={(event) => setEditando({ ...editando, nome_fantasia: event.target.value })} /></Field>
@@ -338,6 +352,19 @@ export default function ClientesPage() {
           <DialogFooter>
             <Button onClick={() => {
               if (!editando) return
+              if (tipoCadastro === "contador" && !state.clientes.some((item) => item.id === editando.id)) {
+                const result = criarContador(state, contador)
+                if (result.error || !result.state) {
+                  toast.error(result.error || "Não foi possível cadastrar o contador.")
+                  return
+                }
+                setState(() => result.state)
+                toast.success("Contador cadastrado. Ele entra pelo login do administrador, só com clientes, emissão e gestão fiscal.")
+                setContador({ nome: "", email: "", senha: "" })
+                setTipoCadastro("cliente")
+                setEditando(null)
+                return
+              }
               if (arquivo && !conectadoAgora) {
                 toast.error("Abra o certificado digital com a senha antes de salvar.")
                 return
@@ -350,33 +377,7 @@ export default function ClientesPage() {
               setState(() => result.state)
               toast.success(result.aviso || "Cliente salvo.")
               setEditando(null)
-            }}>Salvar cliente</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      <Dialog open={contadorAberto} onOpenChange={setContadorAberto}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Cadastrar contador</DialogTitle>
-            <DialogDescription>O contador entra com este e-mail e esta senha e vê somente as empresas que cadastrar no próprio painel.</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-3">
-            <Field label="Nome"><input className={campo} value={contador.nome} onChange={(event) => setContador({ ...contador, nome: event.target.value })} /></Field>
-            <Field label="E-mail"><input className={campo} type="email" value={contador.email} onChange={(event) => setContador({ ...contador, email: event.target.value })} /></Field>
-            <Field label="Senha de acesso"><input className={campo} type="text" autoComplete="new-password" value={contador.senha} onChange={(event) => setContador({ ...contador, senha: event.target.value })} /></Field>
-          </div>
-          <DialogFooter>
-            <Button onClick={() => {
-              const result = criarContador(state, contador)
-              if (result.error || !result.state) {
-                toast.error(result.error || "Não foi possível cadastrar o contador.")
-                return
-              }
-              setState(() => result.state)
-              toast.success("Contador cadastrado. Envie o e-mail e a senha de acesso.")
-              setContador({ nome: "", email: "", senha: "" })
-              setContadorAberto(false)
-            }}>Salvar contador</Button>
+            }}>{tipoCadastro === "contador" && editando && !state.clientes.some((item) => item.id === editando.id) ? "Salvar contador" : "Salvar cliente"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

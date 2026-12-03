@@ -107,18 +107,18 @@ export default function LoginPage() {
           >
             <Building2 className={cn("size-4", !cliente ? "text-[#2f6bff]" : "text-slate-400")} />
             <span className="mt-2 block text-[14px] font-bold text-slate-900">Administrador</span>
-            <span className="mt-0.5 block text-[12px] leading-snug text-slate-500">Gerencia carteira, cobranças e certificados</span>
+            <span className="mt-0.5 block text-[12px] leading-snug text-slate-500">Administrador e contador entram por aqui</span>
           </button>
         </div>
 
         <form onSubmit={entrar} className="mt-5">
           <div className="flex items-center gap-2 rounded-lg bg-[#eef3ff] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.08em] text-[#2f6bff]">
             {cliente ? <UserRound className="size-3.5" /> : <Building2 className="size-3.5" />}
-            {cliente ? "Login do cliente" : "Login do administrador"}
+            {cliente ? "Login do cliente" : "Login do administrador ou contador"}
           </div>
 
           <label className="mt-4 block text-[13px] font-medium text-slate-700">
-            {cliente ? "E-mail do cliente" : "E-mail do administrador"}
+            {cliente ? "E-mail do cliente" : "E-mail"}
             <span className="mt-1.5 flex h-11 items-center gap-2 rounded-lg border border-slate-200 px-3">
               <Mail className="size-4 text-slate-400" />
               <input
@@ -155,7 +155,7 @@ export default function LoginPage() {
             disabled={!ready || enviando}
             className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-lg border border-card-line bg-[#2f6bff] text-[14.5px] font-semibold text-white hover:bg-[#2458d6] disabled:opacity-60"
           >
-            {cliente ? "Entrar como cliente" : "Entrar como administrador"}
+            {cliente ? "Entrar como cliente" : "Entrar"}
           </button>
         </form>
 

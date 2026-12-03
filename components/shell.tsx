@@ -115,9 +115,16 @@ function titleFor(path: string) {
 }
 
 function menusDe(role: "admin" | "contador" | "cliente") {
-  const itensAjuste: Item[] = [{ href: "/configuracoes", label: "Configurações", icon: Settings }]
-  if (role !== "cliente") itensAjuste.unshift({ href: "/planos", label: "Planos e cobranças", icon: Settings })
-  if (role === "admin") itensAjuste.push({ href: "/notificacoes", label: "Notificações", icon: Settings })
+  const itensAjuste: Item[] = []
+  if (role === "admin") {
+    itensAjuste.push(
+      { href: "/planos", label: "Planos e cobranças", icon: Settings },
+      { href: "/notificacoes", label: "Notificações", icon: Settings },
+      { href: "/configuracoes", label: "Configurações", icon: Settings },
+    )
+  } else if (role === "cliente") {
+    itensAjuste.push({ href: "/configuracoes", label: "Configurações", icon: Settings })
+  }
   const empresas = { ...adminMenu[4], items: adminMenu[4].items.filter((item) => item.href === "/clientes") }
   const principal = [
     adminMenu[0],
@@ -186,10 +193,12 @@ function Nav({
           })}
         </nav>
         <div className="m-3 space-y-1">
-          <p className="flex items-center gap-3 px-3 py-2 text-[12px] font-semibold uppercase tracking-wide text-slate-400">
-            <Settings className="size-4" />
-            Ajustes
-          </p>
+          {ajustes.items.length > 0 && (
+            <p className="flex items-center gap-3 px-3 py-2 text-[12px] font-semibold uppercase tracking-wide text-slate-400">
+              <Settings className="size-4" />
+              Ajustes
+            </p>
+          )}
           {ajustes.items.map((item) => {
             const ligado = pathname === item.href || pathname.startsWith(`${item.href}/`)
             return (
@@ -239,7 +248,7 @@ function Nav({
         })}
       </nav>
       <div className="mb-4 flex flex-col items-center gap-2">
-        <div className="relative">
+        {ajustes.items.length > 0 && <div className="relative">
           <button
             type="button"
             aria-label="Ajustes"
@@ -259,7 +268,7 @@ function Nav({
               ))}
             </div>
           )}
-        </div>
+        </div>}
         <button type="button" aria-label="Sair" title="Sair" onClick={onSair} className="flex size-11 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-50">
           <LogOut className="size-5" strokeWidth={1.75} />
         </button>
@@ -298,6 +307,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
       }
     }
     if (!user && pathname !== "/login") router.replace("/login")
+    const foraDoContador = ["/planos", "/notificacoes", "/configuracoes", "/produtos", "/rtc", "/creditos-tributarios", "/vendas"]
+    if (user?.role === "contador" && foraDoContador.some((rota) => pathname === rota || pathname.startsWith(`${rota}/`))) {
+      router.replace("/dashboard")
+    }
   }, [ready, user, router, state, setState, pathname])
 
   if (!ready || !user) {

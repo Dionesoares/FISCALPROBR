@@ -2,30 +2,50 @@
 
 import Link from "next/link"
 import { useMemo, useState } from "react"
-import { Ban, CheckCircle2, Clock3, FileText, Inbox } from "lucide-react"
+import { Ban, CheckCircle2, Clock3, ExternalLink, FileText, Inbox } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { BaixarNota } from "@/components/baixar-nota"
 import { controlClass } from "@/components/bits"
 import { criarNota, empresaEmFoco, noPeriodo, notasVisiveis, resumoDashboard } from "@/lib/domain"
-import { dateBR, money, parseMoney, todayISO } from "@/lib/format"
+import { dateBR, money, monthLabel, parseMoney, todayISO } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import type { Cliente, Periodo, TipoNota } from "@/lib/types"
 
 const tipos: TipoNota[] = ["NFS-e", "NF-e", "NFC-e", "CT-e"]
+const portais = [
+  { nome: "Gov.br", href: "https://www.gov.br/pt-br" },
+  { nome: "SEFAZ", href: "https://www.to.gov.br/sefaz" },
+  { nome: "SINTEGRA", href: "https://www.sintegra.gov.br/" },
+  { nome: "Inscrição municipal", href: "https://ccponline.palmas.to.gov.br/" },
+]
+
+function mesesDoGrafico(notas: { emissao: string; situacao: string; direcao: string; tipo: string; valor: number }[]) {
+  const agora = new Date()
+  return Array.from({ length: 6 }, (_, indice) => {
+    const data = new Date(agora.getFullYear(), agora.getMonth() - (5 - indice), 1)
+    const chave = `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}`
+    const doMes = notas.filter((nota) => nota.tipo === "NFS-e" && nota.direcao === "saida" && nota.situacao === "autorizada" && String(nota.emissao).slice(0, 7) === chave)
+    return { chave, label: monthLabel(chave), quantidade: doMes.length, valor: doMes.reduce((soma, nota) => soma + Number(nota.valor || 0), 0) }
+  })
+}
 
 export default function DashboardPage() {
   const { state } = useStore()
   const [periodo, setPeriodo] = useState<Periodo>("mes")
+  const [mesGrafico, setMesGrafico] = useState("")
   const [loteOpen, setLoteOpen] = useState(false)
   const papel = state.users.find((user) => user.email === state.sessionEmail)?.role
   const escritorio = papel === "admin" || papel === "contador"
   const empresa = empresaEmFoco(state)
   const resumo = resumoDashboard(state, periodo)
   const nome = empresa ? empresa.razao_social : escritorio ? "todas as empresas" : "sua empresa"
-  const emissoes = notasVisiveis(state)
+  const visiveis = notasVisiveis(state)
+  const grafico = mesesDoGrafico(visiveis)
+  const emissoes = visiveis
     .filter((nota) => nota.tipo === "NFS-e" && nota.direcao === "saida" && noPeriodo(nota.emissao, periodo))
+    .filter((nota) => !mesGrafico || String(nota.emissao).slice(0, 7) === mesGrafico)
     .sort((a, b) => String(b.transmitida_em || b.emissao).localeCompare(String(a.transmitida_em || a.emissao)))
     .slice(0, 8)
   const cards = [
@@ -36,16 +56,16 @@ export default function DashboardPage() {
   ]
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 rounded-3xl bg-[#0b1220] p-4 text-slate-100 shadow-[0_24px_60px_-32px_rgba(2,6,23,0.8)] md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-heading text-[26px] font-bold tracking-tight text-slate-950">Visão geral</h1>
-          <p className="text-[13px] text-slate-500">Acompanhe suas emissões e tenha uma visão completa da sua rotina fiscal. - {nome}</p>
+          <h1 className="font-heading text-[26px] font-bold tracking-tight text-white">Visão geral</h1>
+          <p className="text-[13px] text-slate-400">Acompanhe suas emissões e tenha uma visão completa da sua rotina fiscal. - {nome}</p>
         </div>
         <select
           value={periodo}
           onChange={(event) => setPeriodo(event.target.value as Periodo)}
-          className="h-10 rounded-xl border border-[#e6e8ee] bg-white px-3 text-[13px] font-medium text-slate-600"
+          className="h-10 rounded-xl border border-[#243049] bg-[#141c2f] px-3 text-[13px] font-medium text-slate-200"
           aria-label="Período"
         >
           <option value="mes">Este mês</option>
@@ -54,12 +74,20 @@ export default function DashboardPage() {
           <option value="tudo">Todo o período</option>
         </select>
       </div>
+      <div className="flex flex-wrap gap-2">
+        {portais.map((portal) => (
+          <a key={portal.href} href={portal.href} target="_blank" rel="noopener noreferrer" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#2d3b56] bg-[#141c2f] px-3 text-[12px] font-semibold text-slate-100 hover:border-[#5b9cf5] hover:text-white">
+            {portal.nome}
+            <ExternalLink className="size-3.5 text-[#7dd3fc]" />
+          </a>
+        ))}
+      </div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (
-          <article key={card.label} className="flex items-center justify-between rounded-2xl border-2 border-[#5b9cf5] bg-white px-5 py-4 shadow-[0_12px_28px_-14px_rgba(47,107,255,0.55)]">
+          <article key={card.label} className="flex items-center justify-between rounded-2xl border border-[#2d3b56] bg-[#141c2f] px-5 py-4">
             <div>
-              <p className="text-[13px] text-slate-500">{card.label}</p>
-              <p className="mt-3 font-heading text-[26px] font-bold tracking-tight text-slate-950">{card.value}</p>
+              <p className="text-[13px] text-slate-400">{card.label}</p>
+              <p className="mt-3 font-heading text-[26px] font-bold tracking-tight text-white">{card.value}</p>
             </div>
             <span className={`flex size-9 items-center justify-center rounded-xl ${card.box}`}>
               <card.icon className="size-4" />
@@ -67,21 +95,22 @@ export default function DashboardPage() {
           </article>
         ))}
       </div>
-      <section className="rounded-2xl border-2 border-[#5b9cf5] bg-white shadow-[0_12px_28px_-14px_rgba(47,107,255,0.45)]">
-        <div className="flex items-center justify-between gap-3 border-b border-[#f0f2f6] px-5 py-3">
-          <h2 className="text-[15px] font-semibold text-slate-800">Últimas emissões</h2>
+      <GraficoNotas pontos={grafico} ativo={mesGrafico} onEscolher={setMesGrafico} />
+      <section className="rounded-2xl border border-[#2d3b56] bg-[#10192b]">
+        <div className="flex items-center justify-between gap-3 border-b border-[#243049] px-5 py-3">
+          <h2 className="text-[15px] font-semibold text-white">Últimas emissões</h2>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setLoteOpen(true)} className="hidden h-8 items-center rounded-lg border border-[#e6e8ee] bg-white px-2.5 text-[12px] font-medium text-slate-600 hover:bg-slate-50 sm:inline-flex">
+            <button type="button" onClick={() => setLoteOpen(true)} className="hidden h-8 items-center rounded-lg border border-[#2d3b56] bg-[#141c2f] px-2.5 text-[12px] font-medium text-slate-200 hover:bg-[#1b2740] sm:inline-flex">
               {escritorio ? "Gerar notas em grupo" : "Notas em grupo"}
             </button>
-            <Link href="/notas-emitidas" className="inline-flex h-8 items-center rounded-lg border border-[#e6e8ee] bg-white px-2.5 text-[12px] font-medium text-slate-600 hover:bg-slate-50">
+            <Link href="/notas-emitidas" className="inline-flex h-8 items-center rounded-lg border border-[#2d3b56] bg-[#141c2f] px-2.5 text-[12px] font-medium text-slate-200 hover:bg-[#1b2740]">
               Ver todas as NFS-e
             </Link>
           </div>
         </div>
         {emissoes.length === 0 ? (
           <div className="grid place-items-center px-4 py-20 text-center">
-            <span className="flex size-10 items-center justify-center rounded-full bg-slate-50 text-slate-300">
+            <span className="flex size-10 items-center justify-center rounded-full bg-[#141c2f] text-slate-500">
               <Inbox className="size-5" />
             </span>
             <p className="mt-3 text-[13px] text-slate-400">Nenhuma NFS-e encontrada neste período.</p>
@@ -89,14 +118,14 @@ export default function DashboardPage() {
         ) : (
           <ul>
             {emissoes.map((nota) => (
-              <li key={nota.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 text-[13px] last:border-b-0">
+              <li key={nota.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1c2840] px-4 py-3 text-[13px] last:border-b-0">
                 <div className="min-w-0">
-                  <p className="font-medium text-slate-900">NFS-e {nota.numero} · {nota.tomador || "Consumidor não identificado"}</p>
+                  <p className="font-medium text-white">NFS-e {nota.numero} · {nota.tomador || "Consumidor não identificado"}</p>
                   <p className="text-[12px] text-slate-400">{dateBR(nota.emissao)} · {nota.situacao}{escritorio ? ` · ${nota.cliente_nome || nota.emitente}` : ""}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <BaixarNota nota={nota} completo />
-                  <p className="font-semibold text-slate-900">{money(nota.valor)}</p>
+                  <p className="font-semibold text-white">{money(nota.valor)}</p>
                 </div>
               </li>
             ))}
@@ -105,6 +134,53 @@ export default function DashboardPage() {
       </section>
       <Lote open={loteOpen} onOpenChange={setLoteOpen} empresa={empresa} />
     </div>
+  )
+}
+
+function GraficoNotas({
+  pontos,
+  ativo,
+  onEscolher,
+}: {
+  pontos: { chave: string; label: string; quantidade: number; valor: number }[]
+  ativo: string
+  onEscolher: (chave: string) => void
+}) {
+  const [hover, setHover] = useState<string | null>(null)
+  const maior = Math.max(...pontos.map((ponto) => ponto.valor), 1)
+  const largura = 640
+  const altura = 220
+  const base = 180
+  const passo = largura / pontos.length
+  return (
+    <section className="rounded-2xl border border-[#2d3b56] bg-[#10192b] p-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="text-[15px] font-semibold text-white">Notas emitidas e valores</h2>
+          <p className="text-[12px] text-slate-400">Toque em um mês para filtrar as últimas emissões.</p>
+        </div>
+        {ativo && <button type="button" onClick={() => onEscolher("")} className="text-[12px] font-semibold text-[#7dd3fc]">Limpar filtro</button>}
+      </div>
+      <svg viewBox={`0 0 ${largura} ${altura}`} className="h-56 w-full" role="img" aria-label="Gráfico de valores das NFS-e autorizadas">
+        {[0, 0.5, 1].map((marca) => (
+          <line key={marca} x1="0" x2={largura} y1={base - marca * 150} y2={base - marca * 150} stroke="#243049" />
+        ))}
+        {pontos.map((ponto, indice) => {
+          const alturaBarra = Math.max(4, (ponto.valor / maior) * 150)
+          const x = indice * passo + passo * 0.22
+          const selecionado = ativo === ponto.chave || hover === ponto.chave
+          return (
+            <g key={ponto.chave} onMouseEnter={() => setHover(ponto.chave)} onMouseLeave={() => setHover(null)} onClick={() => onEscolher(ativo === ponto.chave ? "" : ponto.chave)} className="cursor-pointer">
+              <rect x={x} y={base - alturaBarra} width={passo * 0.56} height={alturaBarra} rx="8" fill={selecionado ? "#7dd3fc" : "#3b82f6"} />
+              <text x={x + passo * 0.28} y="206" textAnchor="middle" fill="#94a3b8" fontSize="12">{ponto.label}</text>
+              {(hover === ponto.chave || ativo === ponto.chave) && (
+                <text x={x + passo * 0.28} y={Math.max(16, base - alturaBarra - 8)} textAnchor="middle" fill="#e2e8f0" fontSize="11">{ponto.quantidade} · {money(ponto.valor)}</text>
+              )}
+            </g>
+          )
+        })}
+      </svg>
+    </section>
   )
 }
 

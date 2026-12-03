@@ -1,3 +1,4 @@
+import { numeroDpsDoXml } from "@/lib/dps"
 import { xmlNacional } from "@/lib/nfse-nacional"
 import type { NotaPortal } from "@/lib/nfse-portal"
 import { IVA_REF } from "@/lib/rtc"
@@ -146,10 +147,10 @@ export function redefinirSenha(state: AppState, email: string, senha: string): {
 }
 
 export function proximoNumero(state: AppState, cnpj: string) {
-  const usados = state.notas.filter(
-    (nota) => nota.tipo === "NFS-e" && nota.direcao === "saida" && digits(nota.cliente_cnpj) === digits(cnpj),
-  )
-  return String(usados.length + 1)
+  const maior = state.notas
+    .filter((nota) => nota.tipo === "NFS-e" && nota.direcao === "saida" && digits(nota.cliente_cnpj) === digits(cnpj))
+    .reduce((maximo, nota) => Math.max(maximo, Number(digits(nota.numero)) || 0, numeroDpsDoXml(nota.xml_conteudo)), 0)
+  return String(maior + 1)
 }
 
 export function criarNota(state: AppState, nota: Omit<Nota, "id" | "numero" | "situacao" | "chave" | "protocolo" | "transmitida_em" | "xml_conteudo" | "motivo_cancelamento"> & { numero?: string }): { state: AppState; nota?: Nota; error?: string } {

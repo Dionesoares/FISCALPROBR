@@ -1,7 +1,16 @@
 import assert from "node:assert/strict"
+import test from "node:test"
 import forge from "node-forge"
-import { idDps, montarDps } from "../lib/dps"
+import { escolherNumeroLivre, idDps, montarDps, numeroDpsDoXml } from "../lib/dps"
 import { abrirPfx, assinarDps } from "../lib/sefin"
+
+assert.equal(numeroDpsDoXml("<DPS><nDPS>4</nDPS><nDPS>18</nDPS></DPS>"), 18)
+test("escolhe o próximo número de DPS que ainda não virou NFS-e", async () => {
+  const ocupados = new Set([1, 2, 3, 4, 5])
+  assert.equal(await escolherNumeroLivre(1, (numero) => ocupados.has(numero)), 6)
+  assert.equal(await escolherNumeroLivre(9, (numero) => ocupados.has(numero)), 9)
+  assert.equal(await escolherNumeroLivre(1, () => null), 1)
+})
 
 const identificador = idDps("1721000", "12345678000195", "1")
 assert.equal(identificador.id, "DPS172100021234567800019500001000000000000001")

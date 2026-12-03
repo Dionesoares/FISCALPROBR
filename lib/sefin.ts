@@ -2,7 +2,7 @@ import https from "node:https"
 import { gunzipSync, gzipSync } from "node:zlib"
 import forge from "node-forge"
 import { SignedXml } from "xml-crypto"
-import { montarDps, type PedidoDps } from "@/lib/dps"
+import { escolherNumeroLivre, idDps, montarDps, type PedidoDps } from "@/lib/dps"
 import { digits } from "@/lib/format"
 
 const SEFIN_HOST = "sefin.nfse.gov.br"
@@ -12,6 +12,7 @@ export type ResultadoEmissao = {
   chave: string
   xml: string
   protocolo: string
+  numero: string
 }
 
 type CertificadoAberto = {
@@ -71,6 +72,71 @@ export function assinarDps(xml: string, id: string, certificado: CertificadoAber
 
 export async function emitirNaSefin(pedido: PedidoDps, arquivo: Buffer, senha: string): Promise<ResultadoEmissao> {
   const certificado = abrirPfx(arquivo, senha)
+  const inicio = await proximoNumeroLivre(certificado, pedido)
+  let ultimo = "O ambiente nacional recusou a DPS."
+  for (let incremento = 0; incremento < 8; incremento += 1) {
+    const numero = String(inicio + incremento)
+    try {
+      return await transmitirDps(certificado, { ...pedido, numero })
+    } catch (error) {
+      ultimo = error instanceof Error ? error.message : ultimo
+      if (!/E0014/.test(ultimo)) throw error
+    }
+  }
+  throw new Error(ultimo)
+}
+
+async function proximoNumeroLivre(certificado: CertificadoAberto, pedido: PedidoDps) {
+  const inicio = Number(digits(pedido.numero)) || 1
+  try {
+    return await escolherNumeroLivre(inicio, (numero) => dpsJaEmitida(certificado, pedido, numero))
+  } catch {
+    return inicio
+  }
+}
+
+function dpsJaEmitida(certificado: CertificadoAberto, pedido: PedidoDps, numero: number) {
+  const { id } = idDps(pedido.cLocEmi, pedido.cnpj, String(numero))
+  return new Promise<boolean | null>((resolve) => {
+    const agente = new https.Agent({
+      key: certificado.keyPem,
+      cert: certificado.certPem,
+      ALPNProtocols: ["http/1.1"],
+      keepAlive: false,
+    })
+    const requisicao = https.request(
+      {
+        hostname: SEFIN_HOST,
+        path: `/SefinNacional/dps/${id}`,
+        method: "HEAD",
+        headers: { Accept: "application/json", "User-Agent": "FISCALPROBR/1.0" },
+        agent: agente,
+        timeout: 20000,
+      },
+      (resposta) => {
+        resposta.resume()
+        resposta.on("end", () => {
+          agente.destroy()
+          const status = resposta.statusCode || 0
+          if (status >= 200 && status < 300) resolve(true)
+          else if (status === 404) resolve(false)
+          else resolve(null)
+        })
+      },
+    )
+    requisicao.on("timeout", () => {
+      requisicao.destroy()
+      resolve(null)
+    })
+    requisicao.on("error", () => {
+      agente.destroy()
+      resolve(null)
+    })
+    requisicao.end()
+  })
+}
+
+async function transmitirDps(certificado: CertificadoAberto, pedido: PedidoDps): Promise<ResultadoEmissao> {
   const dps = montarDps(pedido)
   const xml = assinarDps(dps.xml, dps.id, certificado)
   const corpo = JSON.stringify({ dpsXmlGZipB64: gzipSync(Buffer.from(xml, "utf8")).toString("base64") })
@@ -95,7 +161,7 @@ export async function emitirNaSefin(pedido: PedidoDps, arquivo: Buffer, senha: s
   if (!/^[0-9]{50}$/.test(chave) || !xmlNota.includes("<NFSe")) {
     throw new Error("O ambiente nacional respondeu sem a NFS-e autorizada.")
   }
-  return { chave, xml: xmlNota, protocolo: texto(dados, "idDps", "IdDps") || dps.id }
+  return { chave, xml: xmlNota, protocolo: texto(dados, "idDps", "IdDps") || dps.id, numero: pedido.numero }
 }
 
 async function codigoMunicipio(nome: string, uf: string) {

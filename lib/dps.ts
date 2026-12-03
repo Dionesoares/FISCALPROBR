@@ -45,6 +45,37 @@ function codigoServico(valor: string) {
   return numeros
 }
 
+export function numeroDpsDoXml(xml: string) {
+  if (!xml) return 0
+  let maior = 0
+  for (const encontrado of xml.matchAll(/<(?:[\w.-]+:)?nDPS>(\d+)<\/(?:[\w.-]+:)?nDPS>/gi)) {
+    maior = Math.max(maior, Number(encontrado[1]) || 0)
+  }
+  return maior
+}
+
+export async function escolherNumeroLivre(inicio: number, existe: (numero: number) => Promise<boolean | null> | boolean | null) {
+  const base = Math.max(1, Math.floor(inicio) || 1)
+  if ((await existe(base)) !== true) return base
+  let ocupado = base
+  let livre = base
+  let salto = 1
+  for (let tentativa = 0; tentativa < 20 && livre < 100000000000000; tentativa += 1) {
+    livre = ocupado + salto
+    if ((await existe(livre)) !== true) break
+    ocupado = livre
+    salto *= 2
+  }
+  let baixo = ocupado + 1
+  let alto = Math.max(baixo, livre)
+  while (baixo < alto) {
+    const meio = Math.floor((baixo + alto) / 2)
+    if ((await existe(meio)) === true) baixo = meio + 1
+    else alto = meio
+  }
+  return baixo
+}
+
 export function idDps(cLocEmi: string, cnpj: string, numero: string) {
   const municipio = digits(cLocEmi).padStart(7, "0").slice(-7)
   const inscricao = digits(cnpj).padStart(14, "0").slice(-14)

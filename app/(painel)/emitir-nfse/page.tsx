@@ -204,7 +204,7 @@ export default function EmitirPage() {
       direcao: "saida",
       tipo: "NFS-e",
       serie: "00001",
-      numero,
+      numero: String(dados.numero || numero),
       emissao: todayISO(),
       competencia: todayISO().slice(0, 7),
       emitente: emitente.razao_social,

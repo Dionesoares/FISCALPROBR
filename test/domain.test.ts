@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { createSeed } from "../lib/seed"
-import { abrirSessao, acessoBloqueado, apurarCreditos, cancelarNota, clienteVazio, clientesDoEscritorio, criarContador, criarNota, excluirNota, login, notasVisiveis, salvarCliente, transmitir } from "../lib/domain"
+import { abrirSessao, acessoBloqueado, apurarCreditos, cancelarNota, clienteVazio, clientesDoEscritorio, criarContador, criarNota, excluirNota, login, notasVisiveis, proximoNumero, salvarCliente, transmitir } from "../lib/domain"
 
 const seed = createSeed()
 assert.equal(seed.clientes.length, 0)
@@ -46,7 +46,14 @@ const base = {
 
 const criada = criarNota(admin, base)
 assert.equal(criada.nota?.situacao, "pendente")
+assert.equal(criada.nota?.numero, "1")
 assert.ok(criada.nota)
+const repetida = criarNota(criada.state, { ...base, numero: "7" })
+const comDps = {
+  ...repetida.state,
+  notas: repetida.state.notas.map((nota) => nota.numero === "7" ? { ...nota, xml_conteudo: "<nDPS>15</nDPS>" } : nota),
+}
+assert.equal(proximoNumero(comDps, base.cliente_cnpj), "16")
 
 const transmitida = transmitir(criada.state, criada.nota.id, new Date("2026-11-29T15:00:00Z"))
 assert.equal(transmitida.chave?.length, 50)

@@ -133,7 +133,7 @@ export function EmitirPlanilha({ open, onOpenChange }: { open: boolean; onOpenCh
           direcao: "saida",
           tipo: "NFS-e",
           serie: "00001",
-          numero,
+          numero: String(dados.numero || numero),
           emissao: todayISO(),
           competencia: todayISO().slice(0, 7),
           emitente: empresa.razao_social,

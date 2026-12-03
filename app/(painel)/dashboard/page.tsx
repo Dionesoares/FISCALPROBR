@@ -6,6 +6,7 @@ import { Ban, CheckCircle2, Clock3, FileText, Inbox } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { BaixarNota } from "@/components/baixar-nota"
 import { controlClass } from "@/components/bits"
 import { criarNota, empresaEmFoco, noPeriodo, notasVisiveis, resumoDashboard } from "@/lib/domain"
 import { dateBR, money, parseMoney, todayISO } from "@/lib/format"
@@ -93,7 +94,10 @@ export default function DashboardPage() {
                   <p className="font-medium text-slate-900">NFS-e {nota.numero} · {nota.tomador || "Consumidor não identificado"}</p>
                   <p className="text-[12px] text-slate-400">{dateBR(nota.emissao)} · {nota.situacao}</p>
                 </div>
-                <p className="font-semibold text-slate-900">{money(nota.valor)}</p>
+                <div className="flex items-center gap-2">
+                  <BaixarNota nota={nota} />
+                  <p className="font-semibold text-slate-900">{money(nota.valor)}</p>
+                </div>
               </li>
             ))}
           </ul>

@@ -2,15 +2,15 @@
 
 import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
-import { Ban, Building2, ChevronDown, ChevronUp, FileSpreadsheet, FileText, Plus, Search } from "lucide-react"
+import { Ban, Building2, ChevronDown, ChevronUp, FileSpreadsheet, Plus, Search } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { BaixarNota } from "@/components/baixar-nota"
 import { controlClass, EmptyState, Field } from "@/components/bits"
 import { EmitirPlanilha } from "@/components/emitir-planilha"
 import { certificadoDaEmpresa, guardarCertificado } from "@/lib/certificado-sessao"
 import { atualizarNota, cancelarNota, clientesDoEscritorio, empresaEmFoco, excluirNota, incorporarNotasPortal, notasVisiveis, transmitir } from "@/lib/domain"
-import { baixarDanfse, baixarXml } from "@/lib/danfse"
 import { dateBR, formatDoc, money } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import type { NotaPortal } from "@/lib/nfse-portal"
@@ -285,12 +285,7 @@ export default function NotasPage() {
                             <Plus className="size-3.5" />
                           </button>
                         )}
-                        <button type="button" aria-label="Baixar PDF" title="PDF" className={acao} onClick={() => baixarDanfse(nota)}>
-                          <FileText className="size-3.5" />
-                        </button>
-                        <button type="button" aria-label="Baixar XML" title="XML" className={acao} onClick={() => { if (!baixarXml(nota)) toast.error("O XML fica disponível depois da autorização da nota.") }}>
-                          <FileText className="size-3.5" />
-                        </button>
+                        <BaixarNota nota={nota} />
                         {nota.situacao !== "autorizada" && nota.situacao !== "cancelada" && (
                           <button type="button" aria-label="Editar" title="Editar" className={acao} onClick={() => setEditar(nota)}>
                             <FileSpreadsheet className="size-3.5" />

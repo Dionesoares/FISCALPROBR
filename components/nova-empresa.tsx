@@ -9,6 +9,7 @@ import { abrirCertificado } from "@/lib/certificado"
 import { guardarCertificado, memorizarCertificado } from "@/lib/certificado-sessao"
 import { EMISSOR_CERTIFICADO_URL } from "@/lib/nfse-nacional"
 import { clienteVazio, currentUser, salvarCliente } from "@/lib/domain"
+import { arquivoParaBase64, buscarNoEmissor } from "@/lib/buscar-emissor"
 import { dateBR, digits } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import type { Cliente } from "@/lib/types"
@@ -48,33 +49,37 @@ export function NovaEmpresa({
   }, [open, origem])
 
   async function buscarCnpj() {
-    const cnpj = digits(form.cnpj)
-    if (cnpj.length !== 14) {
-      toast.error("Informe os 14 dígitos do CNPJ.")
+    const documento = digits(form.cnpj)
+    if (documento.length !== 11 && documento.length !== 14) {
+      toast.error("Informe o CPF com 11 dígitos ou o CNPJ com 14 dígitos.")
+      return
+    }
+    const senha = senhaCertificado || form.certificado_senha
+    const certificado = arquivo ? await arquivoParaBase64(arquivo) : form.certificado_conteudo
+    if (!certificado || !senha) {
+      toast.error("Selecione o certificado digital A1 e informe a senha para consultar o Emissor Nacional.")
       return
     }
     setBuscando(true)
     try {
-      const response = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpj}`)
-      if (!response.ok) throw new Error("falha")
-      const data = await response.json()
+      const cadastro = await buscarNoEmissor(documento, certificado, senha)
       setForm((current) => ({
         ...current,
-        cnpj,
-        razao_social: data.razao_social || current.razao_social,
-        nome_fantasia: data.nome_fantasia || current.nome_fantasia,
-        cidade: data.municipio || current.cidade,
-        uf: data.uf || current.uf,
-        cep: digits(data.cep || ""),
-        logradouro: data.logradouro || current.logradouro,
-        numero: data.numero || current.numero,
-        bairro: data.bairro || current.bairro,
-        telefone: digits(data.ddd_telefone_1 || ""),
-        email: data.email || current.email,
+        cnpj: cadastro.documento.length === 14 ? cadastro.documento : current.cnpj,
+        razao_social: cadastro.razao_social || current.razao_social,
+        nome_fantasia: cadastro.nome_fantasia || current.nome_fantasia,
+        im: cadastro.im || current.im,
+        cep: cadastro.cep || current.cep,
+        logradouro: cadastro.logradouro || current.logradouro,
+        numero: cadastro.numero || current.numero,
+        bairro: cadastro.bairro || current.bairro,
+        cidade: cadastro.cidade || current.cidade,
+        uf: cadastro.uf || current.uf,
+        regime: cadastro.regime || current.regime,
       }))
-      toast.success("Dados públicos do CNPJ preenchidos.")
-    } catch {
-      toast.error("Não foi possível consultar o CNPJ agora. Preencha manualmente.")
+      toast.success("Dados carregados do Emissor Nacional.")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível consultar o Emissor Nacional.")
     } finally {
       setBuscando(false)
     }
@@ -119,10 +124,10 @@ export function NovaEmpresa({
         </DialogHeader>
         <p className="text-[12px] text-muted-foreground">Cadastre a empresa que vai emitir as notas e registre o certificado A1 para a conexão com a Receita Federal.</p>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="CNPJ" className="sm:col-span-2">
-            <div className="flex gap-2">
-              <input className={campo} value={form.cnpj} onChange={(event) => setForm({ ...form, cnpj: event.target.value })} />
-              <Button type="button" variant="outline" onClick={buscarCnpj} disabled={buscando}>Buscar</Button>
+          <Field label="CPF ou CNPJ" className="sm:col-span-2">
+            <div className="grid gap-2">
+              <input className={campo} inputMode="numeric" value={form.cnpj} onChange={(event) => setForm({ ...form, cnpj: digits(event.target.value) })} placeholder="Digite o CPF ou CNPJ" />
+              <Button type="button" variant="outline" className="w-fit" onClick={() => void buscarCnpj()} disabled={buscando}>{buscando ? "Buscando..." : "Buscar no Emissor Nacional"}</Button>
             </div>
           </Field>
           <Field label="Razão social" className="sm:col-span-2"><input className={campo} value={form.razao_social} onChange={(event) => setForm({ ...form, razao_social: event.target.value })} /></Field>

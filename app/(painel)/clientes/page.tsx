@@ -6,11 +6,13 @@ import { ChevronDown } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { BaixarNota } from "@/components/baixar-nota"
 import { controlClass, EmptyState, Field } from "@/components/bits"
 import { abrirCertificado } from "@/lib/certificado"
 import { guardarCertificado } from "@/lib/certificado-sessao"
 import { EMISSOR_CERTIFICADO_URL } from "@/lib/nfse-nacional"
 import { acessoBloqueado, clienteVazio, clientesDoEscritorio, criarContador, currentUser, ehEscritorio, salvarCliente } from "@/lib/domain"
+import { arquivoParaBase64, buscarNoEmissor } from "@/lib/buscar-emissor"
 import { dateBR, digits, formatCnpj, money } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import type { Cliente } from "@/lib/types"
@@ -46,6 +48,7 @@ export default function ClientesPage() {
   const [senhaCertificado, setSenhaCertificado] = useState("")
   const [arquivo, setArquivo] = useState<File | null>(null)
   const [conectadoAgora, setConectadoAgora] = useState("")
+  const [buscandoCadastro, setBuscandoCadastro] = useState(false)
   const [expandidos, setExpandidos] = useState<string[]>([])
 
   useEffect(() => {
@@ -54,6 +57,45 @@ export default function ClientesPage() {
     setArquivo(null)
     setConectadoAgora("")
   }, [editando?.id])
+
+  async function buscarCadastro() {
+    if (!editando) return
+    const documento = digits(editando.cnpj)
+    if (documento.length !== 11 && documento.length !== 14) {
+      toast.error("Informe o CPF com 11 dígitos ou o CNPJ com 14 dígitos.")
+      return
+    }
+    const senha = senhaCertificado || editando.certificado_senha
+    const certificado = arquivo ? await arquivoParaBase64(arquivo) : editando.certificado_conteudo
+    if (!certificado || !senha) {
+      toast.error("Selecione o certificado digital A1 e informe a senha para consultar o Emissor Nacional.")
+      return
+    }
+    setBuscandoCadastro(true)
+    try {
+      const cadastro = await buscarNoEmissor(documento, certificado, senha)
+      setEditando((atual) => atual ? {
+        ...atual,
+        cnpj: cadastro.documento.length === 14 ? cadastro.documento : atual.cnpj,
+        razao_social: cadastro.razao_social || atual.razao_social,
+        nome_fantasia: cadastro.nome_fantasia || atual.nome_fantasia,
+        im: cadastro.im || atual.im,
+        cep: cadastro.cep || atual.cep,
+        logradouro: cadastro.logradouro || atual.logradouro,
+        numero: cadastro.numero || atual.numero,
+        bairro: cadastro.bairro || atual.bairro,
+        cidade: cadastro.cidade || atual.cidade,
+        uf: cadastro.uf || atual.uf,
+        regime: cadastro.regime || atual.regime,
+      } : atual)
+      toast.success(cadastro.documento.length === 11 ? "Cadastro encontrado no Emissor Nacional. A emissão de NFS-e da empresa usa CNPJ." : "Dados carregados do Emissor Nacional.")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível consultar o Emissor Nacional.")
+    } finally {
+      setBuscandoCadastro(false)
+    }
+  }
+
   if (user && !escritorio) return null
   const lista = carteira
     .filter((cliente) => cliente.arquivado === arquivados)
@@ -130,7 +172,7 @@ export default function ClientesPage() {
                         <ChevronDown className={cn("size-3.5 transition", aberto && "rotate-180")} />
                         {aberto ? "Recolher" : "Expandir"}
                       </Button>
-                      {escritorio && <Button size="sm" variant="outline" onClick={() => setEditando(cliente)}>Editar</Button>}
+                      {escritorio && <Button size="sm" variant="outline" onClick={() => setEditando(cliente)}>Editar cliente</Button>}
                     </div>
                   </div>
                 </div>
@@ -138,7 +180,12 @@ export default function ClientesPage() {
                   <div className="mt-3 grid gap-3 border-t border-card-line pt-3 md:grid-cols-2">
                     <div>
                       <p className="text-[10px] font-bold uppercase text-muted-foreground">Últimas notas</p>
-                      {notas.length === 0 ? <p className="text-[12px] text-muted-foreground">Nenhuma nota capturada.</p> : notas.map((nota) => <p key={nota.id} className="text-[12px]">{nota.tipo} {nota.numero} · {money(nota.valor)} · {nota.situacao}</p>)}
+                      {notas.length === 0 ? <p className="text-[12px] text-muted-foreground">Nenhuma nota capturada.</p> : notas.map((nota) => (
+                        <div key={nota.id} className="mt-1 flex items-center justify-between gap-2">
+                          <p className="text-[12px]">{nota.tipo} {nota.numero} · {money(nota.valor)} · {nota.situacao}</p>
+                          <BaixarNota nota={nota} />
+                        </div>
+                      ))}
                     </div>
                     <div>
                       <p className="text-[10px] font-bold uppercase text-muted-foreground">Cobranças</p>
@@ -168,10 +215,24 @@ export default function ClientesPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Razão social" className="sm:col-span-2"><input className={campo} value={editando.razao_social} onChange={(event) => setEditando({ ...editando, razao_social: event.target.value })} /></Field>
               <Field label="Nome fantasia"><input className={campo} value={editando.nome_fantasia} onChange={(event) => setEditando({ ...editando, nome_fantasia: event.target.value })} /></Field>
-              <Field label="CNPJ"><input className={campo} value={editando.cnpj} onChange={(event) => setEditando({ ...editando, cnpj: digits(event.target.value) })} /></Field>
+              <Field label="CPF ou CNPJ" className="sm:col-span-2">
+                <div className="grid gap-2">
+                  <input className={campo} inputMode="numeric" value={editando.cnpj} onChange={(event) => setEditando({ ...editando, cnpj: digits(event.target.value) })} placeholder="Digite o CPF ou CNPJ" />
+                  <Button type="button" variant="outline" className="w-fit" disabled={buscandoCadastro} onClick={() => void buscarCadastro()}>
+                    {buscandoCadastro ? "Buscando..." : "Buscar no Emissor Nacional"}
+                  </Button>
+                </div>
+              </Field>
               <Field label="E-mail de acesso"><input className={campo} value={editando.email} onChange={(event) => setEditando({ ...editando, email: event.target.value })} /></Field>
               <Field label="Senha de acesso"><input className={campo} type="text" autoComplete="new-password" value={senhaAcesso} onChange={(event) => setSenhaAcesso(event.target.value)} placeholder="Crie a senha e envie ao cliente" /></Field>
+              <Field label="Telefone"><input className={campo} value={editando.telefone} onChange={(event) => setEditando({ ...editando, telefone: digits(event.target.value) })} /></Field>
+              <Field label="Inscrição municipal"><input className={campo} value={editando.im} onChange={(event) => setEditando({ ...editando, im: event.target.value })} /></Field>
+              <Field label="CEP"><input className={campo} value={editando.cep} onChange={(event) => setEditando({ ...editando, cep: digits(event.target.value) })} /></Field>
+              <Field label="Logradouro"><input className={campo} value={editando.logradouro} onChange={(event) => setEditando({ ...editando, logradouro: event.target.value })} /></Field>
+              <Field label="Número"><input className={campo} value={editando.numero} onChange={(event) => setEditando({ ...editando, numero: event.target.value })} /></Field>
+              <Field label="Bairro"><input className={campo} value={editando.bairro} onChange={(event) => setEditando({ ...editando, bairro: event.target.value })} /></Field>
               <Field label="Cidade"><input className={campo} value={editando.cidade} onChange={(event) => setEditando({ ...editando, cidade: event.target.value })} /></Field>
+              <Field label="UF"><input className={campo} value={editando.uf} maxLength={2} onChange={(event) => setEditando({ ...editando, uf: event.target.value.toUpperCase() })} /></Field>
               <Field label="Regime">
                 <select className={campo} value={editando.regime} onChange={(event) => setEditando({ ...editando, regime: event.target.value as Cliente["regime"] })}>
                   <option value="simples">Simples Nacional</option>

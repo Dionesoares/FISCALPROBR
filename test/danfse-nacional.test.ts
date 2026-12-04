@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { gzipSync } from "node:zlib"
-import { enderecosDanfse, juntarCookies, pdfDaResposta } from "../lib/danfse-nacional"
+import { enderecosDanfse, juntarCookies, loginDoPortal, pdfDaResposta } from "../lib/danfse-nacional"
 
 const pdf = Buffer.from("%PDF-1.4 oficial")
 assert.equal(pdfDaResposta(pdf)?.toString(), pdf.toString())
@@ -16,5 +16,7 @@ assert.match(restrita[0].certificado, /certificado\.producaorestrita\.nfse\.gov\
 assert.match(restrita[0].download, /www\.producaorestrita\.nfse\.gov\.br/)
 const producao = enderecosDanfse(`17210001${"0".repeat(42)}`)
 assert.match(producao[0].certificado, /https:\/\/certificado\.nfse\.gov\.br\//)
+assert.equal(loginDoPortal(restrita[0].download), "https://www.producaorestrita.nfse.gov.br/EmissorNacional/Certificado")
+assert.equal(loginDoPortal(producao[0].download), "https://www.nfse.gov.br/EmissorNacional/Certificado")
 
 console.log("danfse nacional ok")

@@ -17,12 +17,16 @@ export function enderecosDanfse(chave: string) {
   return restrita ? [homologacao, producao] : [producao, homologacao]
 }
 
+export function loginDoPortal(download: string) {
+  return download.replace(/Notas\/Download\/DANFSe\/\d{50}$/, "Certificado")
+}
+
 export async function baixarPdfOficial(arquivo: Buffer, senha: string, chave: string) {
   if (!/^\d{50}$/.test(chave)) throw new Error("A chave de acesso da NFS-e é necessária para baixar o PDF oficial.")
   const certificado = abrirPfx(arquivo, senha)
   const destinos = enderecosDanfse(chave)
   const api = obter(certificado, destinos[0].adn, `/danfse/${chave}`).catch(() => null)
-  const portal = baixarNoPortal(certificado, destinos).catch((erro: unknown) => {
+  const portal = baixarNoPortal(arquivo, senha, certificado, destinos).catch((erro: unknown) => {
     if (erro instanceof Error && /Receita Federal não aceitou/i.test(erro.message)) throw erro
     return null
   })
@@ -33,27 +37,61 @@ export async function baixarPdfOficial(arquivo: Buffer, senha: string, chave: st
   if (resposta?.status === 401 || resposta?.status === 403) {
     throw new Error("O Emissor Nacional não autorizou o download deste PDF com o certificado informado.")
   }
-  if (resposta?.status === 404) throw new Error("O Emissor Nacional não encontrou o PDF desta NFS-e.")
   throw new Error((resposta && mensagem(resposta.corpo, resposta.encoding)) || "O Emissor Nacional não devolveu o PDF oficial desta NFS-e.")
 }
 
-async function baixarNoPortal(certificado: { keyPem: string; certPem: string }, destinos: ReturnType<typeof enderecosDanfse>) {
-  let recusa = false
+async function baixarNoPortal(arquivo: Buffer, senha: string, certificado: { keyPem: string; certPem: string }, destinos: ReturnType<typeof enderecosDanfse>) {
   for (const destino of destinos) {
-    try {
-      const entrada = await seguir(certificado, destino.certificado, "", true)
-      const comCertificado = await seguir(certificado, destino.download, entrada.cookies, true)
-      const pdf = pdfDaResposta(comCertificado.corpo, comCertificado.encoding)
-      if (pdf) return pdf
-      const semCertificado = await seguir(certificado, destino.download, entrada.cookies, false)
-      const alternativo = pdfDaResposta(semCertificado.corpo, semCertificado.encoding)
-      if (alternativo) return alternativo
-    } catch (erro) {
-      if (erro instanceof Error && /Receita Federal não aceitou/i.test(erro.message)) recusa = true
+    const entradas = [loginDoPortal(destino.download), destino.certificado]
+    for (const entrada of entradas) {
+      try {
+        const cookies = await autenticar(arquivo, senha, certificado, entrada)
+        if (!cookies) continue
+        const arquivoPdf = await pedirPortal({ url: destino.download, cookies })
+        const pdf = await pdfOuRedirecionamento(arquivoPdf, cookies, destino.download)
+        if (pdf) return pdf
+      } catch {
+        continue
+      }
     }
   }
-  if (recusa) throw new Error("A Receita Federal não aceitou este certificado na conexão. Use o certificado digital A1 da empresa.")
   return null
+}
+
+async function autenticar(arquivo: Buffer, senha: string, certificado: { keyPem: string; certPem: string }, url: string) {
+  const modos = [
+    { pfx: arquivo, senha, pem: undefined },
+    { pfx: undefined, senha, pem: certificado },
+  ]
+  for (const modo of modos) {
+    const primeira = await pedirPortal({ url, cookies: "", ...modo }).catch(() => null)
+    if (!primeira) continue
+    if (sessaoCriada(primeira)) return primeira.cookies
+    if (primeira.status < 300 || primeira.status >= 400 || !primeira.location || /\/Login/i.test(primeira.location)) continue
+    const destino = new URL(primeira.location, url).toString()
+    const segunda = await pedirPortal({ url: destino, cookies: primeira.cookies, ...modo }).catch(() => null)
+    if (segunda && segunda.cookies && !pareceLogin(segunda.corpo)) return segunda.cookies
+    if (primeira.cookies && !pareceLogin(primeira.corpo)) return primeira.cookies
+  }
+  return ""
+}
+
+function sessaoCriada(resposta: { status: number; location: string; cookies: string }) {
+  return resposta.status >= 300 && resposta.status < 400 && /\/EmissorNacional\//i.test(resposta.location) && !/\/Login/i.test(resposta.location) && resposta.cookies.length > 0
+}
+
+async function pdfOuRedirecionamento(resposta: { status: number; location: string; cookies: string; corpo: Buffer; encoding: string }, cookies: string, origem: string) {
+  const direto = pdfDaResposta(resposta.corpo, resposta.encoding)
+  if (direto) return direto
+  if (resposta.status < 300 || resposta.status >= 400 || !resposta.location || /\/Login/i.test(resposta.location)) return null
+  const destino = new URL(resposta.location, origem).toString()
+  const seguida = await pedirPortal({ url: destino, cookies: resposta.cookies || cookies })
+  return pdfDaResposta(seguida.corpo, seguida.encoding)
+}
+
+function pareceLogin(corpo: Buffer) {
+  const texto = corpo.subarray(0, 5000).toString("utf8")
+  return /Acesso com Certificado|EmissorNacional\/Login/i.test(texto)
 }
 
 export function pdfDaResposta(bruto: Buffer, encoding = "") {
@@ -68,47 +106,12 @@ export function pdfDaResposta(bruto: Buffer, encoding = "") {
   }
 }
 
-async function seguir(certificado: { keyPem: string; certPem: string }, inicio: string, cookies: string, comCertificado: boolean) {
-  let url = inicio
-  let sessao = cookies
-  for (let passo = 0; passo < 12; passo += 1) {
-    const resposta = await pedir(certificado, url, sessao, comCertificado)
-    sessao = resposta.cookies
-    if (resposta.status >= 300 && resposta.status < 400 && resposta.location) {
-      url = new URL(resposta.location, url).toString()
-      continue
-    }
-    return resposta
-  }
-  throw new Error("O Emissor Nacional não concluiu o acesso com o certificado.")
-}
-
-function pedir(certificado: { keyPem: string; certPem: string }, url: string, cookies: string, comCertificado: boolean) {
-  return pedirTls(certificado, url, cookies, comCertificado, "TLSv1.2").catch((erro: unknown) => {
-    const texto = erro instanceof Error ? erro.message : ""
-    if (!/handshake|alert|EPROTO|ssl|certificate/i.test(texto)) throw traduzirConexao(erro)
-    return pedirTls(certificado, url, cookies, comCertificado, undefined).catch((falha: unknown) => {
-      throw traduzirConexao(falha)
-    })
-  })
-}
-
-function traduzirConexao(erro: unknown): Error {
-  const texto = erro instanceof Error ? erro.message : ""
-  if (/certificate|alert|handshake|unknown ca/i.test(texto)) {
-    return new Error("A Receita Federal não aceitou este certificado na conexão. Use o certificado digital A1 da empresa.")
-  }
-  if (/não respondeu a tempo/i.test(texto)) return erro instanceof Error ? erro : new Error(texto)
-  return new Error("Não foi possível baixar o PDF no Emissor Nacional.")
-}
-
-function pedirTls(certificado: { keyPem: string; certPem: string }, url: string, cookies: string, comCertificado: boolean, maxVersion: "TLSv1.2" | undefined) {
-  const alvo = new URL(url)
+function pedirPortal(opcoes: { url: string; cookies: string; pfx?: Buffer; senha?: string; pem?: { keyPem: string; certPem: string } }) {
+  const alvo = new URL(opcoes.url)
   const agente = new https.Agent({
-    ...(comCertificado ? { key: certificado.keyPem, cert: certificado.certPem } : {}),
+    ...(opcoes.pfx ? { pfx: opcoes.pfx, passphrase: opcoes.senha ?? "" } : {}),
+    ...(opcoes.pem ? { key: opcoes.pem.keyPem, cert: opcoes.pem.certPem } : {}),
     minVersion: "TLSv1.2",
-    ...(maxVersion ? { maxVersion } : {}),
-    ALPNProtocols: ["http/1.1"],
     keepAlive: false,
   })
   return new Promise<{ status: number; location: string; cookies: string; corpo: Buffer; encoding: string }>((resolve, reject) => {
@@ -124,7 +127,7 @@ function pedirTls(certificado: { keyPem: string; certPem: string }, url: string,
           Accept: "application/pdf, text/html, */*",
           Connection: "close",
           "User-Agent": "Mozilla/5.0 (compatible; FISCALPROBR/1.0)",
-          ...(cookies ? { Cookie: cookies } : {}),
+          ...(opcoes.cookies ? { Cookie: opcoes.cookies } : {}),
         },
         agent: agente,
         timeout: 30000,
@@ -138,7 +141,7 @@ function pedirTls(certificado: { keyPem: string; certPem: string }, url: string,
           resolve({
             status: resposta.statusCode || 0,
             location: String(resposta.headers.location || ""),
-            cookies: juntarCookies(cookies, Array.isArray(recebidos) ? recebidos : recebidos ? [recebidos] : []),
+            cookies: juntarCookies(opcoes.cookies, Array.isArray(recebidos) ? recebidos : recebidos ? [recebidos] : []),
             corpo: Buffer.concat(partes),
             encoding: String(resposta.headers["content-encoding"] || ""),
           })

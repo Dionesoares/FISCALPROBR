@@ -5,7 +5,8 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { controlClass, EmptyState, Metric } from "@/components/bits"
 import { notasVisiveis } from "@/lib/domain"
-import { baixarDanfse, baixarXml } from "@/lib/danfse"
+import { baixarPdfOficial } from "@/lib/baixar-pdf"
+import { baixarXml } from "@/lib/danfse"
 import { dateBR, money } from "@/lib/format"
 import { useStore } from "@/lib/store"
 
@@ -78,7 +79,7 @@ export default function VendasPage() {
           >
             XML
           </Button>
-          <Button size="sm" variant="outline" disabled={!selecionadas.length} onClick={() => lista.filter((nota) => selecionadas.includes(nota.id)).forEach((nota) => baixarDanfse(nota))}>PDF</Button>
+          <Button size="sm" variant="outline" disabled={!selecionadas.length} onClick={() => lista.filter((nota) => selecionadas.includes(nota.id)).forEach((nota) => void baixarPdfOficial(nota, state.clientes))}>PDF</Button>
         </div>
         {lista.length === 0 ? (
           <EmptyState title="Nenhuma nota na lista" text="Nenhum documento encontrado com esses filtros. Ajuste o mês ou a busca." />
@@ -102,7 +103,7 @@ export default function VendasPage() {
                     <td className="px-2 py-2 capitalize">{nota.situacao}</td>
                     <td className="px-2 py-2 text-right font-semibold">{money(nota.valor)}</td>
                     <td className="px-2 py-2">
-                      <button type="button" className="mr-2 rounded-md border border-card-line px-2 py-0.5 text-primary" onClick={() => baixarDanfse(nota)}>PDF</button>
+                      <button type="button" className="mr-2 rounded-md border border-card-line px-2 py-0.5 text-primary" onClick={() => void baixarPdfOficial(nota, state.clientes)}>PDF</button>
                       <button type="button" className="rounded-md border border-card-line px-2 py-0.5 text-primary" onClick={() => { if (!baixarXml(nota)) toast.error("XML ainda não disponível.") }}>XML</button>
                     </td>
                   </tr>

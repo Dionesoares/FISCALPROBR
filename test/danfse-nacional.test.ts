@@ -1,0 +1,14 @@
+import assert from "node:assert/strict"
+import { gzipSync } from "node:zlib"
+import { pdfDaResposta } from "../lib/danfse-nacional"
+
+const pdf = Buffer.from("%PDF-1.4 oficial")
+assert.equal(pdfDaResposta(pdf)?.toString(), pdf.toString())
+assert.equal(pdfDaResposta(gzipSync(pdf), "gzip")?.toString(), pdf.toString())
+
+const compactado = gzipSync(pdf).toString("base64")
+const json = Buffer.from(JSON.stringify({ chaveAcesso: "1".repeat(50), nfsePdfGZipB64: compactado }))
+assert.equal(pdfDaResposta(json)?.toString(), pdf.toString())
+assert.equal(pdfDaResposta(Buffer.from("sem pdf")), null)
+
+console.log("danfse nacional ok")

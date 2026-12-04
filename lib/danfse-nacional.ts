@@ -21,6 +21,39 @@ export function loginDoPortal(download: string) {
   return download.replace(/Notas\/Download\/DANFSe\/\d{50}$/, "Certificado")
 }
 
+export function periodoDaChave(chave: string) {
+  const ano = 2000 + Number(chave.slice(36, 38))
+  const mes = Number(chave.slice(38, 40))
+  if (ano < 2020 || mes < 1 || mes > 12) return null
+  const ultimo = new Date(Date.UTC(ano, mes, 0)).getUTCDate()
+  const dois = (valor: number) => String(valor).padStart(2, "0")
+  return { datainicio: `01/${dois(mes)}/${ano}`, datafim: `${dois(ultimo)}/${dois(mes)}/${ano}` }
+}
+
+export function urlNotasEmitidas(origem: string, chave: string, busca = chave) {
+  const url = new URL("/EmissorNacional/Notas/Emitidas", origem)
+  const periodo = periodoDaChave(chave)
+  url.searchParams.set("busca", busca)
+  if (periodo) {
+    url.searchParams.set("datainicio", periodo.datainicio)
+    url.searchParams.set("datafim", periodo.datafim)
+  }
+  return url.toString()
+}
+
+export function hrefsDanfse(html: string, origem: string) {
+  const texto = html.replace(/&amp;/g, "&")
+  const mapa = new Map<string, string>()
+  for (const match of texto.matchAll(/href="([^"]*\/Notas\/Download\/DANFSe\/(\d{50})[^"]*)"/gi)) {
+    mapa.set(match[2], new URL(match[1], origem).toString())
+  }
+  for (const match of texto.matchAll(/href="([^"]*\/Notas\/Download\/NFSe\/(\d{50})[^"]*)"/gi)) {
+    if (mapa.has(match[2])) continue
+    mapa.set(match[2], new URL(match[1].replace(/\/NFSe\//i, "/DANFSe/"), origem).toString())
+  }
+  return mapa
+}
+
 export async function baixarPdfOficial(arquivo: Buffer, senha: string, chave: string) {
   if (!/^\d{50}$/.test(chave)) throw new Error("A chave de acesso da NFS-e é necessária para baixar o PDF oficial.")
   const certificado = abrirPfx(arquivo, senha)
@@ -41,21 +74,46 @@ export async function baixarPdfOficial(arquivo: Buffer, senha: string, chave: st
 }
 
 async function baixarNoPortal(arquivo: Buffer, senha: string, certificado: { keyPem: string; certPem: string }, destinos: ReturnType<typeof enderecosDanfse>) {
-  for (const destino of destinos) {
-    const entradas = [loginDoPortal(destino.download), destino.certificado]
-    for (const entrada of entradas) {
-      try {
-        const cookies = await autenticar(arquivo, senha, certificado, entrada)
-        if (!cookies) continue
-        const arquivoPdf = await pedirPortal({ url: destino.download, cookies })
-        const pdf = await pdfOuRedirecionamento(arquivoPdf, cookies, destino.download)
-        if (pdf) return pdf
-      } catch {
-        continue
-      }
+  const origens = ["https://www.nfse.gov.br", ...destinos.map((destino) => new URL(destino.download).origin)]
+  const visitas = [...new Set(origens)]
+  for (const origem of visitas) {
+    try {
+      const cookies = await autenticar(arquivo, senha, certificado, `${origem}/EmissorNacional/Certificado`)
+      if (!cookies) continue
+      const pdf = await pdfDaLista(cookies, origem, destinos[0] ? chaveDaUrl(destinos[0].download) : "")
+      if (pdf) return pdf
+    } catch {
+      continue
     }
   }
   return null
+}
+
+function chaveDaUrl(url: string) {
+  return url.match(/(\d{50})$/)?.[1] || ""
+}
+
+async function pdfDaLista(cookies: string, origem: string, chave: string) {
+  if (!chave) return null
+  const consultas = [urlNotasEmitidas(origem, chave, chave), urlNotasEmitidas(origem, chave, "")]
+  let sessao = cookies
+  for (const consulta of consultas) {
+    const pagina = await pedirPortal({ url: consulta, cookies: sessao, referer: `${origem}/EmissorNacional/` }).catch(() => null)
+    if (!pagina || pareceLogin(pagina.corpo)) continue
+    sessao = pagina.cookies || sessao
+    const html = textoHtml(pagina.corpo, pagina.encoding)
+    const href = hrefsDanfse(html, origem).get(chave)
+    if (!href) continue
+    const arquivo = await pedirPortal({ url: href, cookies: sessao, referer: consulta })
+    const pdf = await pdfOuRedirecionamento(arquivo, sessao, href)
+    if (pdf) return pdf
+  }
+  return null
+}
+
+function textoHtml(corpo: Buffer, encoding: string) {
+  const aberto = encoding.toLowerCase().includes("gzip") || (corpo.length > 2 && corpo[0] === 0x1f && corpo[1] === 0x8b) ? gunzipSync(corpo) : corpo
+  return Buffer.from(aberto).toString("utf8")
 }
 
 async function autenticar(arquivo: Buffer, senha: string, certificado: { keyPem: string; certPem: string }, url: string) {
@@ -106,7 +164,7 @@ export function pdfDaResposta(bruto: Buffer, encoding = "") {
   }
 }
 
-function pedirPortal(opcoes: { url: string; cookies: string; pfx?: Buffer; senha?: string; pem?: { keyPem: string; certPem: string } }) {
+function pedirPortal(opcoes: { url: string; cookies: string; pfx?: Buffer; senha?: string; pem?: { keyPem: string; certPem: string }; referer?: string }) {
   const alvo = new URL(opcoes.url)
   const agente = new https.Agent({
     ...(opcoes.pfx ? { pfx: opcoes.pfx, passphrase: opcoes.senha ?? "" } : {}),
@@ -127,6 +185,7 @@ function pedirPortal(opcoes: { url: string; cookies: string; pfx?: Buffer; senha
           Accept: "application/pdf, text/html, */*",
           Connection: "close",
           "User-Agent": "Mozilla/5.0 (compatible; FISCALPROBR/1.0)",
+          ...(opcoes.referer ? { Referer: opcoes.referer } : {}),
           ...(opcoes.cookies ? { Cookie: opcoes.cookies } : {}),
         },
         agent: agente,

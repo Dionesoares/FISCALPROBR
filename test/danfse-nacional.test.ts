@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { gzipSync } from "node:zlib"
-import { enderecosDanfse, juntarCookies, loginDoPortal, pdfDaResposta } from "../lib/danfse-nacional"
+import { enderecosDanfse, hrefsDanfse, juntarCookies, loginDoPortal, periodoDaChave, pdfDaResposta, urlNotasEmitidas } from "../lib/danfse-nacional"
 
 const pdf = Buffer.from("%PDF-1.4 oficial")
 assert.equal(pdfDaResposta(pdf)?.toString(), pdf.toString())
@@ -18,5 +18,10 @@ const producao = enderecosDanfse(`17210001${"0".repeat(42)}`)
 assert.match(producao[0].certificado, /https:\/\/certificado\.nfse\.gov\.br\//)
 assert.equal(loginDoPortal(restrita[0].download), "https://www.producaorestrita.nfse.gov.br/EmissorNacional/Certificado")
 assert.equal(loginDoPortal(producao[0].download), "https://www.nfse.gov.br/EmissorNacional/Certificado")
+const chave = "17210002254696861000185000000000000426124318982551"
+assert.deepEqual(periodoDaChave(chave), { datainicio: "01/12/2026", datafim: "31/12/2026" })
+assert.equal(urlNotasEmitidas("https://www.nfse.gov.br", chave).startsWith("https://www.nfse.gov.br/EmissorNacional/Notas/Emitidas?"), true)
+const html = `<a href="/EmissorNacional/Notas/Download/NFSe/${chave}">XML</a><a href="/EmissorNacional/Notas/Download/DANFSe/${chave}&amp;tipo=pdf">PDF</a>`
+assert.equal(hrefsDanfse(html, "https://www.nfse.gov.br").get(chave), `https://www.nfse.gov.br/EmissorNacional/Notas/Download/DANFSe/${chave}&tipo=pdf`)
 
 console.log("danfse nacional ok")

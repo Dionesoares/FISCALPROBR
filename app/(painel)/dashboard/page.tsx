@@ -44,10 +44,10 @@ export default function DashboardPage() {
   const visiveis = notasVisiveis(state)
   const grafico = mesesDoGrafico(visiveis)
   const emissoes = visiveis
-    .filter((nota) => nota.tipo === "NFS-e" && nota.direcao === "saida" && noPeriodo(nota.emissao, periodo))
+    .filter((nota) => nota.tipo === "NFS-e" && nota.direcao === "saida" && (nota.situacao === "autorizada" || nota.situacao === "cancelada") && noPeriodo(nota.emissao, periodo))
     .filter((nota) => !mesGrafico || String(nota.emissao).slice(0, 7) === mesGrafico)
     .sort((a, b) => String(b.transmitida_em || b.emissao).localeCompare(String(a.transmitida_em || a.emissao)))
-    .slice(0, 8)
+    .slice(0, 12)
   const cards = [
     { label: "NFS-e emitidas", value: String(resumo.quantidade), icon: CheckCircle2, box: "bg-emerald-50 text-emerald-500" },
     { label: "Valor total emitido", value: money(resumo.valor), icon: FileText, box: "bg-[#eef4ff] text-[#3b82f6]" },
@@ -113,22 +113,30 @@ export default function DashboardPage() {
             <span className="flex size-10 items-center justify-center rounded-full bg-[#141c2f] text-slate-500">
               <Inbox className="size-5" />
             </span>
-            <p className="mt-3 text-[13px] text-slate-400">Nenhuma NFS-e encontrada neste período.</p>
+            <p className="mt-3 text-[13px] text-slate-400">Nenhuma NFS-e emitida ou cancelada neste período.</p>
           </div>
         ) : (
           <ul>
-            {emissoes.map((nota) => (
-              <li key={nota.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1c2840] px-4 py-3 text-[13px] last:border-b-0">
-                <div className="min-w-0">
-                  <p className="font-medium text-white">NFS-e {nota.numero} · {nota.tomador || "Consumidor não identificado"}</p>
-                  <p className="text-[12px] text-slate-400">{dateBR(nota.emissao)} · {nota.situacao}{escritorio ? ` · ${nota.cliente_nome || nota.emitente}` : ""}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <BaixarNota nota={nota} completo />
-                  <p className="font-semibold text-white">{money(nota.valor)}</p>
-                </div>
-              </li>
-            ))}
+            {emissoes.map((nota) => {
+              const cancelada = nota.situacao === "cancelada"
+              return (
+                <li key={nota.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1c2840] px-4 py-3 text-[13px] last:border-b-0">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-medium text-white">NFS-e {nota.numero} · {nota.tomador || "Consumidor não identificado"}</p>
+                      <span className={cancelada ? "rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-300" : "rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300"}>
+                        {cancelada ? "Cancelada" : "Emitida"}
+                      </span>
+                    </div>
+                    <p className="text-[12px] text-slate-400">{dateBR(nota.emissao)}{escritorio ? ` · ${nota.cliente_nome || nota.emitente}` : ""}{cancelada && nota.motivo_cancelamento ? ` · ${nota.motivo_cancelamento}` : ""}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <BaixarNota nota={nota} completo />
+                    <p className={`font-semibold ${cancelada ? "text-slate-400 line-through" : "text-white"}`}>{money(nota.valor)}</p>
+                  </div>
+                </li>
+              )
+            })}
           </ul>
         )}
       </section>

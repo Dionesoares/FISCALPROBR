@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
-import { lerCadastro } from "../lib/cadastro-nacional"
+import { gzipSync } from "node:zlib"
+import { lerCadastro, lerCorpo } from "../lib/cadastro-nacional"
 
 const vazio = lerCadastro({ StatusProcessamento: "NENHUM_DOCUMENTO_LOCALIZADO" }, "12345678000199")
 assert.equal(vazio, null)
@@ -28,4 +29,8 @@ assert.equal(achou?.cep, "77800000")
 assert.equal(achou?.uf, "TO")
 assert.equal(achou?.regime, "simples")
 assert.throws(() => lerCadastro({ StatusProcessamento: "REJEICAO", Erros: [{ Codigo: "E1", Descricao: "Consulta recusada" }] }, "123"), /Consulta recusada/)
+
+const compactado = gzipSync(Buffer.from(JSON.stringify({ StatusProcessamento: "DOCUMENTOS_LOCALIZADOS", ListaCadastroMunicipal: [{ CodigoUF: 17, InfCad: { RazaoSocial: "EMPRESA GZIP" } }] })))
+const aberto = lerCorpo(compactado, "")
+assert.equal(lerCadastro(aberto || {}, "12345678000199")?.razao_social, "EMPRESA GZIP")
 console.log("cadastro ok")

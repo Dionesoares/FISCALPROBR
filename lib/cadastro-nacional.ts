@@ -38,14 +38,15 @@ export async function consultarCadastroNacional(arquivo: Buffer, senha: string, 
     keepAlive: false,
   })
   try {
-    const resposta = await consultar(agente, `/cnc/consulta/cad?inscricaoFederal=${inscricao}`)
-    if (resposta.status === 401 || resposta.status === 403) {
-      throw new Error("O Emissor Nacional não autorizou esta consulta com o certificado informado. Use o certificado da empresa ou de um procurador.")
+    const primeira = await consultar(agente, `/cnc/consulta/cad?inscricaoFederal=${inscricao}`)
+    let cadastro = await cadastroDaResposta(primeira, inscricao)
+    if (!cadastro && inscricao.length === 14) {
+      const municipio = await codigoMunicipioDoCnpj(inscricao)
+      if (municipio) {
+        const segunda = await consultar(agente, `/cnc/consulta/cad?codMunicipio=${municipio}&inscricaoFederal=${inscricao}`)
+        cadastro = await cadastroDaResposta(segunda, inscricao)
+      }
     }
-    if (resposta.status < 200 || resposta.status >= 300 || !resposta.dados) {
-      throw new Error(mensagens(resposta.dados) || "O Emissor Nacional não devolveu o cadastro desta inscrição.")
-    }
-    const cadastro = lerCadastro(resposta.dados, inscricao)
     if (!cadastro) throw new Error("O Emissor Nacional não encontrou cadastro para este CPF ou CNPJ.")
     return completarEndereco(cadastro)
   } finally {
@@ -53,11 +54,37 @@ export async function consultarCadastroNacional(arquivo: Buffer, senha: string, 
   }
 }
 
+async function cadastroDaResposta(resposta: { status: number; dados: Record<string, unknown> | null }, inscricao: string) {
+  if (resposta.status === 401 || resposta.status === 403) {
+    throw new Error("O Emissor Nacional não autorizou esta consulta com o certificado informado. Use o certificado da empresa ou de um procurador.")
+  }
+  if (!resposta.dados) return null
+  const aviso = mensagens(resposta.dados)
+  const temCadastro = Boolean(resposta.dados.StatusProcessamento || resposta.dados.statusProcessamento || listaCadastro(resposta.dados).length)
+  if (resposta.status >= 400 && !temCadastro) {
+    if (aviso && !/municip/i.test(aviso)) throw new Error(aviso)
+    return null
+  }
+  return lerCadastro(resposta.dados, inscricao)
+}
+
+async function codigoMunicipioDoCnpj(cnpj: string) {
+  try {
+    const resposta = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${cnpj}`)
+    if (!resposta.ok) return ""
+    const dados = await resposta.json() as { codigo_municipio_ibge?: number | string; codigo_municipio?: number | string }
+    const codigo = digits(String(dados.codigo_municipio_ibge || dados.codigo_municipio || ""))
+    return codigo.length === 7 ? codigo : ""
+  } catch {
+    return ""
+  }
+}
+
 export function lerCadastro(dados: Record<string, unknown>, documento: string): (CadastroEmpresa & { codigoMunicipio?: string }) | null {
   const status = String(dados.StatusProcessamento || dados.statusProcessamento || "")
   if (status === "NENHUM_DOCUMENTO_LOCALIZADO") return null
   if (status === "REJEICAO") throw new Error(mensagens(dados) || "O Emissor Nacional recusou a consulta cadastral.")
-  const lista = Array.isArray(dados.ListaCadastroMunicipal) ? dados.ListaCadastroMunicipal : []
+  const lista = listaCadastro(dados)
   const registros = lista.filter((item): item is Record<string, unknown> => !!item && typeof item === "object")
   const escolhido = registros.find((item) => texto(registro(item.InfCad), "SituacaoEmissaoNFSe") === "HABILITADO") || registros[0]
   if (!escolhido) return null
@@ -109,6 +136,30 @@ function regimeDe(valor: string): "" | "simples" {
   return ""
 }
 
+function listaCadastro(dados: Record<string, unknown>) {
+  for (const [chave, valor] of Object.entries(dados)) {
+    if (chave.toLowerCase() === "listacadastromunicipal" && Array.isArray(valor)) return valor
+  }
+  return []
+}
+
+export function lerCorpo(bruto: Buffer, encoding = "") {
+  let corpo = bruto
+  if (encoding.toLowerCase().includes("gzip") || (corpo.length > 2 && corpo[0] === 0x1f && corpo[1] === 0x8b)) {
+    try {
+      corpo = Buffer.from(gunzipSync(corpo))
+    } catch {
+      corpo = bruto
+    }
+  }
+  try {
+    const dados = JSON.parse(corpo.toString("utf8").replace(/^\uFEFF/, "")) as unknown
+    return dados && typeof dados === "object" ? dados as Record<string, unknown> : null
+  } catch {
+    return null
+  }
+}
+
 function registro(valor: unknown) {
   return valor && typeof valor === "object" ? valor as Record<string, unknown> : null
 }
@@ -150,15 +201,7 @@ function consultar(agente: https.Agent, path: string) {
         const partes: Buffer[] = []
         resposta.on("data", (parte) => partes.push(Buffer.isBuffer(parte) ? parte : Buffer.from(parte)))
         resposta.on("end", () => {
-          const bruto = Buffer.concat(partes)
-          const textoResposta = (resposta.headers["content-encoding"] === "gzip" ? gunzipSync(bruto) : bruto).toString("utf8")
-          let dados: Record<string, unknown> | null = null
-          try {
-            dados = JSON.parse(textoResposta) as Record<string, unknown>
-          } catch {
-            dados = null
-          }
-          resolve({ status: resposta.statusCode || 0, dados })
+          resolve({ status: resposta.statusCode || 0, dados: lerCorpo(Buffer.concat(partes), String(resposta.headers["content-encoding"] || "")) })
         })
       },
     )

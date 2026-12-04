@@ -71,7 +71,7 @@ export function notasVisiveis(state: AppState) {
 
 export function ultimasEmissoes(state: AppState) {
   return notasVisiveis(state)
-    .filter((nota) => nota.tipo === "NFS-e" && nota.direcao === "saida" && (nota.situacao === "autorizada" || nota.situacao === "cancelada"))
+    .filter((nota) => nota.tipo === "NFS-e" && nota.direcao === "saida" && (nota.situacao === "autorizada" || nota.situacao === "cancelada" || nota.situacao === "pendente" || nota.situacao === "rascunho"))
     .sort((a, b) => String(b.transmitida_em || b.emissao).localeCompare(String(a.transmitida_em || a.emissao)))
 }
 
@@ -87,11 +87,11 @@ export function noPeriodo(emissao: string, periodo: Periodo, today = new Date())
 }
 
 export function resumoDashboard(state: AppState, periodo: Periodo, today = new Date()) {
-  const notas = notasVisiveis(state).filter((nota) => noPeriodo(nota.emissao, periodo, today))
-  const autorizadas = notas.filter((nota) => nota.direcao !== "entrada" && nota.situacao === "autorizada")
+  const notas = notasVisiveis(state).filter((nota) => nota.tipo === "NFS-e" && nota.direcao === "saida" && noPeriodo(nota.emissao, periodo, today))
+  const autorizadas = notas.filter((nota) => nota.situacao === "autorizada")
   const canceladas = notas.filter((nota) => nota.situacao === "cancelada")
   const processamento = notas.filter((nota) => nota.situacao === "pendente" || nota.situacao === "rascunho")
-  const valor = autorizadas.reduce((sum, nota) => sum + Number(nota.valor || 0), 0)
+  const valor = notas.reduce((sum, nota) => sum + Number(nota.valor || 0), 0)
   return {
     quantidade: autorizadas.length,
     valor,

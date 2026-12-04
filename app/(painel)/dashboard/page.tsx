@@ -1,15 +1,16 @@
 "use client"
 
 import Link from "next/link"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Ban, CheckCircle2, Clock3, ExternalLink, FileText, Inbox } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { BaixarNota } from "@/components/baixar-nota"
 import { controlClass } from "@/components/bits"
-import { criarNota, empresaEmFoco, notasVisiveis, resumoDashboard, ultimasEmissoes } from "@/lib/domain"
-import { dateBR, money, monthLabel, parseMoney, todayISO } from "@/lib/format"
+import { clientesDoEscritorio, criarNota, currentUser, empresaEmFoco, incorporarNotasPortal, notasVisiveis, resumoDashboard, ultimasEmissoes } from "@/lib/domain"
+import { dateBR, digits, money, monthLabel, parseMoney, todayISO } from "@/lib/format"
+import { baixarNotasDaEmpresa } from "@/lib/sincronizar-empresa"
 import { useStore } from "@/lib/store"
 import type { Cliente, Periodo, TipoNota } from "@/lib/types"
 
@@ -32,10 +33,52 @@ function mesesDoGrafico(notas: { emissao: string; situacao: string; direcao: str
 }
 
 export default function DashboardPage() {
-  const { state } = useStore()
-  const [periodo, setPeriodo] = useState<Periodo>("mes")
+  const { state, setState } = useStore()
+  const [periodo, setPeriodo] = useState<Periodo>("tudo")
   const [mesGrafico, setMesGrafico] = useState("")
   const [loteOpen, setLoteOpen] = useState(false)
+  const [carregandoNacional, setCarregandoNacional] = useState(false)
+  const carteira = useMemo(() => {
+    const usuario = currentUser(state)
+    if (!usuario) return []
+    if (usuario.role === "cliente") {
+      const propria = state.clientes.find((item) => item.id === usuario.clienteId) || state.clientes.find((item) => item.email.trim().toLowerCase() === usuario.email.trim().toLowerCase())
+      return propria ? [propria] : []
+    }
+    const foco = empresaEmFoco(state)
+    return foco ? [foco] : clientesDoEscritorio(state)
+  }, [state])
+  const chaveCarteira = carteira.map((cliente) => `${cliente.id}:${digits(cliente.cnpj)}:${cliente.certificado_conteudo ? "1" : "0"}`).join("|")
+  const carteiraRef = useRef(carteira)
+  carteiraRef.current = carteira
+  useEffect(() => {
+    const empresas = carteiraRef.current.filter((cliente) => digits(cliente.cnpj).length === 14 && cliente.certificado_conteudo && cliente.certificado_senha)
+    if (!empresas.length) return
+    let ativo = true
+    const agora = Date.now()
+    const pendentes = empresas.filter((cliente) => {
+      const marca = window.sessionStorage.getItem(`fiscalprobr-sync-${digits(cliente.cnpj)}`)
+      return !marca || agora - Number(marca) > 120000
+    })
+    if (!pendentes.length) return
+    setCarregandoNacional(true)
+    void (async () => {
+      for (const cliente of pendentes) {
+        if (!ativo) return
+        const resultado = await baixarNotasDaEmpresa(cliente, (notas, canceladas) => {
+          if (!ativo) return
+          setState((atual) => incorporarNotasPortal(atual, cliente, notas, canceladas).state)
+        })
+        if (!ativo) return
+        if (resultado.ok) window.sessionStorage.setItem(`fiscalprobr-sync-${digits(cliente.cnpj)}`, String(Date.now()))
+        else toast.error(resultado.error)
+      }
+      if (ativo) setCarregandoNacional(false)
+    })()
+    return () => {
+      ativo = false
+    }
+  }, [chaveCarteira, setState])
   const papel = state.users.find((user) => user.email === state.sessionEmail)?.role
   const escritorio = papel === "admin" || papel === "contador"
   const empresa = empresaEmFoco(state)
@@ -46,10 +89,11 @@ export default function DashboardPage() {
   const emissoes = ultimasEmissoes(state).filter((nota) => !mesGrafico || String(nota.emissao).slice(0, 7) === mesGrafico)
   const cards = [
     { label: "NFS-e emitidas", value: String(resumo.quantidade), icon: CheckCircle2, box: "bg-emerald-50 text-emerald-500" },
-    { label: "Valor total emitido", value: money(resumo.valor), icon: FileText, box: "bg-[#eef4ff] text-[#3b82f6]" },
     { label: "NFS-e canceladas", value: String(resumo.canceladas), icon: Ban, box: "bg-red-50 text-red-500" },
     { label: "Em processamento", value: String(resumo.processamento), icon: Clock3, box: "bg-[#eef4ff] text-[#3b82f6]" },
+    { label: "Valor somado das notas", value: money(resumo.valor), icon: FileText, box: "bg-[#eef4ff] text-[#3b82f6]" },
   ]
+  const semCertificado = carteira.length > 0 && carteira.every((cliente) => !cliente.certificado_conteudo || !cliente.certificado_senha)
 
   return (
     <div className="space-y-4 rounded-3xl bg-[#0b1220] p-4 text-slate-100 shadow-[0_24px_60px_-32px_rgba(2,6,23,0.8)] md:p-6">
@@ -57,6 +101,8 @@ export default function DashboardPage() {
         <div>
           <h1 className="font-heading text-[26px] font-bold tracking-tight text-white">Visão geral</h1>
           <p className="text-[13px] text-slate-400">Acompanhe suas emissões e tenha uma visão completa da sua rotina fiscal. - {nome}</p>
+          {carregandoNacional && <p className="mt-1 text-[12px] text-[#7dd3fc]">Carregando as notas do Emissor Nacional pelo certificado da empresa.</p>}
+          {semCertificado && <p className="mt-1 text-[12px] text-slate-400">Salve o certificado digital A1 da empresa para carregar as notas do Emissor Nacional pelo CNPJ.</p>}
         </div>
         <select
           value={periodo}
@@ -96,7 +142,7 @@ export default function DashboardPage() {
         <div className="flex items-center justify-between gap-3 border-b border-[#243049] px-5 py-3">
           <div>
             <h2 className="text-[15px] font-semibold text-white">Últimas emissões</h2>
-            <p className="text-[12px] text-slate-400">Notas já emitidas no sistema, com a situação de cada uma.</p>
+            <p className="text-[12px] text-slate-400">Notas do Emissor Nacional desta conta, com a situação de cada uma.</p>
           </div>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setLoteOpen(true)} className="hidden h-8 items-center rounded-lg border border-[#2d3b56] bg-[#141c2f] px-2.5 text-[12px] font-medium text-slate-200 hover:bg-[#1b2740] sm:inline-flex">
@@ -112,20 +158,21 @@ export default function DashboardPage() {
             <span className="flex size-10 items-center justify-center rounded-full bg-[#141c2f] text-slate-500">
               <Inbox className="size-5" />
             </span>
-            <p className="mt-3 text-[13px] text-slate-400">Nenhuma NFS-e emitida ou cancelada nesta conta.</p>
+            <p className="mt-3 text-[13px] text-slate-400">Nenhuma NFS-e emitida, cancelada ou em processamento nesta conta.</p>
           </div>
         ) : (
           <ul className="max-h-[420px] overflow-y-auto">
             {emissoes.map((nota) => {
               const cancelada = nota.situacao === "cancelada"
+              const processamento = nota.situacao === "pendente" || nota.situacao === "rascunho"
+              const selo = cancelada ? "Cancelada" : processamento ? "Em processamento" : "Emitida"
+              const cor = cancelada ? "bg-red-500/15 text-red-300" : processamento ? "bg-amber-500/15 text-amber-200" : "bg-emerald-500/15 text-emerald-300"
               return (
                 <li key={nota.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1c2840] px-4 py-3 text-[13px] last:border-b-0">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-medium text-white">NFS-e {nota.numero} · {nota.tomador || "Consumidor não identificado"}</p>
-                      <span className={cancelada ? "rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-300" : "rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300"}>
-                        {cancelada ? "Cancelada" : "Emitida"}
-                      </span>
+                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${cor}`}>{selo}</span>
                     </div>
                     <p className="text-[12px] text-slate-400">{dateBR(nota.emissao)}{escritorio ? ` · ${nota.cliente_nome || nota.emitente}` : ""}{cancelada && nota.motivo_cancelamento ? ` · ${nota.motivo_cancelamento}` : ""}</p>
                   </div>

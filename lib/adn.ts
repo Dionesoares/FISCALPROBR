@@ -1,7 +1,7 @@
 import https from "node:https"
 import { gunzipSync } from "node:zlib"
 import { abrirPfx } from "@/lib/sefin"
-import { chavesCanceladas, notaDoXml, type NotaPortal } from "@/lib/nfse-portal"
+import { chavesCanceladas, motivoCancelamento, notaDoXml, type NotaPortal } from "@/lib/nfse-portal"
 import { digits } from "@/lib/format"
 
 const LOTES_POR_CHAMADA = 12
@@ -9,6 +9,7 @@ const LOTES_POR_CHAMADA = 12
 export type LotePortal = {
   notas: NotaPortal[]
   canceladas: string[]
+  motivos: Record<string, string>
   proximoNsu: number
   completo: boolean
 }
@@ -18,7 +19,7 @@ export async function baixarLotePortal(arquivo: Buffer, senha: string, cnpj: str
   if (consulta.length !== 14) throw new Error("Informe o CNPJ da empresa para carregar as notas do Emissor Nacional.")
   const certificado = abrirPfx(arquivo, senha)
   const notas: NotaPortal[] = []
-  const canceladas = new Set<string>()
+  const canceladas = new Map<string, string>()
   let nsu = Math.max(0, nsuInicial)
   let completo = false
   for (let lote = 0; lote < LOTES_POR_CHAMADA; lote += 1) {
@@ -41,7 +42,8 @@ export async function baixarLotePortal(arquivo: Buffer, senha: string, cnpj: str
         if (Number.isFinite(numero) && numero > maior) maior = numero
         const xml = abrirXml(String(documento.ArquivoXml || documento.arquivoXml || ""))
         if (!xml) continue
-        for (const chave of chavesCanceladas(xml)) canceladas.add(chave)
+        const motivo = motivoCancelamento(xml)
+        for (const chave of chavesCanceladas(xml)) canceladas.set(chave, motivo || canceladas.get(chave) || "")
         const nota = notaDoXml(xml, consulta)
         if (nota) notas.push(nota)
       }
@@ -51,7 +53,7 @@ export async function baixarLotePortal(arquivo: Buffer, senha: string, cnpj: str
       }
       nsu = maior
   }
-  return { notas, canceladas: [...canceladas], proximoNsu: nsu, completo }
+  return { notas, canceladas: [...canceladas.keys()], motivos: Object.fromEntries(canceladas), proximoNsu: nsu, completo }
 }
 
 function consultar(certificado: { keyPem: string; certPem: string }, path: string) {

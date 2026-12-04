@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { ChevronDown } from "lucide-react"
+import { ChevronDown, XCircle } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -181,7 +181,7 @@ export default function ClientesPage() {
                       <p className="text-[10px] font-bold uppercase text-muted-foreground">Últimas notas</p>
                       {notas.length === 0 ? <p className="text-[12px] text-muted-foreground">Nenhuma nota capturada.</p> : notas.map((nota) => (
                         <div key={nota.id} className="mt-1 flex items-center justify-between gap-2">
-                          <p className="text-[12px]">{nota.tipo} {nota.numero} · {money(nota.valor)} · {nota.situacao}</p>
+                          <p className="flex items-center gap-1 text-[12px]">{nota.situacao === "cancelada" && <XCircle className="size-3.5 text-red-500" aria-label="Nota cancelada" />}{nota.tipo} {nota.numero} · {money(nota.valor)} · {nota.situacao === "cancelada" ? "Cancelada" : nota.situacao === "autorizada" ? "Emitida" : nota.situacao}</p>
                           <BaixarNota nota={nota} />
                         </div>
                       ))}

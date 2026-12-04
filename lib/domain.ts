@@ -199,9 +199,9 @@ export function atualizarNota(state: AppState, id: string, patch: Partial<Nota>)
   }
 }
 
-export function incorporarNotasPortal(state: AppState, cliente: { email: string; razao_social: string; cnpj: string }, recebidas: NotaPortal[], canceladas: string[] = []) {
+export function incorporarNotasPortal(state: AppState, cliente: { email: string; razao_social: string; cnpj: string }, recebidas: NotaPortal[], canceladas: string[] = [], motivos: Record<string, string> = {}) {
   const canceladasSet = new Set(canceladas)
-  const notas = state.notas.map((nota) => (nota.chave && canceladasSet.has(nota.chave) ? { ...nota, situacao: "cancelada" as const } : nota))
+  const notas = state.notas.map((nota) => (nota.chave && canceladasSet.has(nota.chave) ? { ...nota, situacao: "cancelada" as const, motivo_cancelamento: motivos[nota.chave] || nota.motivo_cancelamento } : nota))
   let incluidas = 0
   let atualizadas = 0
   for (const recebida of recebidas) {
@@ -218,6 +218,7 @@ export function incorporarNotasPortal(state: AppState, cliente: { email: string;
         descricao: recebida.descricao || atual.descricao,
         valor: recebida.valor || atual.valor,
         situacao: canceladasSet.has(recebida.chave) ? "cancelada" : recebida.situacao,
+        motivo_cancelamento: motivos[recebida.chave] || atual.motivo_cancelamento,
         xml_conteudo: recebida.xml || atual.xml_conteudo,
         chave: recebida.chave,
         protocolo: atual.protocolo || recebida.chave,
@@ -263,7 +264,7 @@ export function incorporarNotasPortal(state: AppState, cliente: { email: string;
       protocolo: recebida.chave,
       transmitida_em: recebida.transmitida_em,
       xml_conteudo: recebida.xml,
-      motivo_cancelamento: "",
+      motivo_cancelamento: motivos[recebida.chave] || "",
       enviado_email: false,
       enviado_whatsapp: false,
       repetir_mensal: false,

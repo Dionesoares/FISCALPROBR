@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Ban, CheckCircle2, Clock3, ExternalLink, FileText, Inbox } from "lucide-react"
+import { CheckCircle2, Clock3, ExternalLink, FileText, Inbox, XCircle } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -57,7 +57,7 @@ export default function DashboardPage() {
     let ativo = true
     const agora = Date.now()
     const pendentes = empresas.filter((cliente) => {
-      const marca = window.sessionStorage.getItem(`fiscalprobr-sync-${digits(cliente.cnpj)}`)
+      const marca = window.sessionStorage.getItem(`fiscalprobr-sync-v2-${digits(cliente.cnpj)}`)
       return !marca || agora - Number(marca) > 120000
     })
     if (!pendentes.length) return
@@ -65,12 +65,12 @@ export default function DashboardPage() {
     void (async () => {
       for (const cliente of pendentes) {
         if (!ativo) return
-        const resultado = await baixarNotasDaEmpresa(cliente, (notas, canceladas) => {
+        const resultado = await baixarNotasDaEmpresa(cliente, (notas, canceladas, motivos) => {
           if (!ativo) return
-          setState((atual) => incorporarNotasPortal(atual, cliente, notas, canceladas).state)
+          setState((atual) => incorporarNotasPortal(atual, cliente, notas, canceladas, motivos).state)
         })
         if (!ativo) return
-        if (resultado.ok) window.sessionStorage.setItem(`fiscalprobr-sync-${digits(cliente.cnpj)}`, String(Date.now()))
+        if (resultado.ok) window.sessionStorage.setItem(`fiscalprobr-sync-v2-${digits(cliente.cnpj)}`, String(Date.now()))
         else toast.error(resultado.error)
       }
       if (ativo) setCarregandoNacional(false)
@@ -89,7 +89,7 @@ export default function DashboardPage() {
   const emissoes = ultimasEmissoes(state).filter((nota) => !mesGrafico || String(nota.emissao).slice(0, 7) === mesGrafico)
   const cards = [
     { label: "NFS-e emitidas", value: String(resumo.quantidade), icon: CheckCircle2, box: "bg-emerald-50 text-emerald-500" },
-    { label: "NFS-e canceladas", value: String(resumo.canceladas), icon: Ban, box: "bg-red-50 text-red-500" },
+    { label: "NFS-e canceladas", value: String(resumo.canceladas), icon: XCircle, box: "bg-red-50 text-red-500" },
     { label: "Em processamento", value: String(resumo.processamento), icon: Clock3, box: "bg-[#eef4ff] text-[#3b82f6]" },
     { label: "Valor somado das notas", value: money(resumo.valor), icon: FileText, box: "bg-[#eef4ff] text-[#3b82f6]" },
   ]
@@ -171,6 +171,7 @@ export default function DashboardPage() {
                 <li key={nota.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1c2840] px-4 py-3 text-[13px] last:border-b-0">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
+                      {cancelada && <XCircle className="size-4 shrink-0 text-red-500" aria-label="Nota cancelada" />}
                       <p className="font-medium text-white">NFS-e {nota.numero} · {nota.tomador || "Consumidor não identificado"}</p>
                       <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${cor}`}>{selo}</span>
                     </div>

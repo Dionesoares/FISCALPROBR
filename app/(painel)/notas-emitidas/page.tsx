@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
-import { Ban, Building2, ChevronDown, ChevronUp, FileSpreadsheet, Plus, Search } from "lucide-react"
+import { Ban, Building2, ChevronDown, ChevronUp, FileSpreadsheet, Plus, Search, XCircle } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -141,7 +141,7 @@ export default function NotasPage() {
           toast.error(dados?.error || "O Emissor Nacional não devolveu as notas.")
           return
         }
-        const resultado = incorporarNotasPortal(atual, cliente, (dados?.notas || []) as NotaPortal[], (dados?.canceladas || []) as string[])
+        const resultado = incorporarNotasPortal(atual, cliente, (dados?.notas || []) as NotaPortal[], (dados?.canceladas || []) as string[], (dados?.motivos || {}) as Record<string, string>)
         atual = resultado.state
         incluidas += resultado.incluidas
         atualizadas += resultado.atualizadas
@@ -255,7 +255,7 @@ export default function NotasPage() {
                     </td>
                     <td className="px-3 py-3 text-slate-500">{formatDoc(nota.tomador_documento) || "—"}</td>
                     <td className="px-3 py-3 font-semibold text-slate-800">{money(nota.valor)}</td>
-                    <td className="px-3 py-3"><span className={cn("rounded-full px-2.5 py-1 text-[12px] font-medium", tons[nota.situacao] || tons.rascunho)}>{nomes[nota.situacao] || nota.situacao}</span></td>
+                    <td className="px-3 py-3"><span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-medium", tons[nota.situacao] || tons.rascunho)}>{nota.situacao === "cancelada" && <XCircle className="size-3.5 text-red-500" aria-label="Nota cancelada" />}{nomes[nota.situacao] || nota.situacao}</span></td>
                     <td className="px-3 py-3">
                       <div className="flex justify-end gap-1.5">
                         {nota.situacao === "autorizada" && (

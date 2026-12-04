@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { createSeed } from "../lib/seed"
 import { abrirSessao, incorporarNotasPortal, notasVisiveis } from "../lib/domain"
-import { chavesCanceladas, notaDoXml } from "../lib/nfse-portal"
+import { chavesCanceladas, motivoCancelamento, notaDoXml } from "../lib/nfse-portal"
 
 const chave = "17210001212345678000195000000000000126010000000011"
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -17,6 +17,9 @@ assert.equal(notaDoXml(xml, "99888777000155"), null)
 
 const evento = `<evento><infEvento><tpEvento>101101</tpEvento><chNFSe>${chave}</chNFSe></infEvento></evento>`
 assert.deepEqual(chavesCanceladas(evento), [chave])
+const oficial = `<pedRegEvento><infPedReg><chNFSe>${chave}</chNFSe><e101101><xDesc>Cancelamento de NFS-e</xDesc><xMotivo>Serviço não prestado</xMotivo></e101101></infPedReg></pedRegEvento>`
+assert.deepEqual(chavesCanceladas(oficial), [chave])
+assert.equal(motivoCancelamento(oficial), "Serviço não prestado")
 
 const state = abrirSessao(createSeed(), "dione2010@gmail.com").state
 const cliente = { email: "empresa@exemplo.com", razao_social: "Traffic Clicks Ltda", cnpj: "12345678000195" }

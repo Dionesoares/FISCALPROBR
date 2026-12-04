@@ -58,11 +58,20 @@ export function notaDoXml(xml: string, cnpjConsulta: string): NotaPortal | null 
 }
 
 export function chavesCanceladas(xml: string) {
-  const tipo = campo(xml, "tpEvento")
-  if (!/101101|105102|cancel/i.test(tipo) && !/cancelamento/i.test(xml.slice(0, 500))) return []
+  if (!eventoDeCancelamento(xml)) return []
   const chaves = new Set<string>()
-  for (const match of xml.matchAll(/<(?:\w+:)?chNFSe>(\d{50})<\/(?:\w+:)?chNFSe>/g)) chaves.add(match[1])
+  for (const match of xml.matchAll(/<(?:[\w.-]+:)?chNFSe>(\d{50})<\/(?:[\w.-]+:)?chNFSe>/gi)) chaves.add(match[1])
   return [...chaves]
+}
+
+export function motivoCancelamento(xml: string) {
+  if (!eventoDeCancelamento(xml)) return ""
+  return campo(xml, "xMotivo") || campo(xml, "xJust")
+}
+
+function eventoDeCancelamento(xml: string) {
+  const tipo = campo(xml, "tpEvento")
+  return /e?101101|e?105102|e?101103|cancel/i.test(tipo) || /<(?:[\w.-]+:)?e(?:101101|105102|101103)\b/i.test(xml) || /cancelamento de nfs-e/i.test(xml)
 }
 
 function bloco(xml: string, nome: string) {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { createSeed } from "../lib/seed"
-import { abrirSessao, acessoBloqueado, apurarCreditos, cancelarNota, clienteVazio, clientesDoEscritorio, criarContador, criarNota, excluirNota, login, notasVisiveis, proximoNumero, salvarCliente, transmitir } from "../lib/domain"
+import { abrirSessao, acessoBloqueado, apurarCreditos, cancelarNota, clienteVazio, clientesDoEscritorio, criarContador, criarNota, excluirNota, login, notasVisiveis, proximoNumero, salvarCliente, transmitir, ultimasEmissoes } from "../lib/domain"
 
 const seed = createSeed()
 assert.equal(seed.clientes.length, 0)
@@ -92,6 +92,11 @@ const notaDoCliente = criarNota(abrirSessao(proprio.state, "dione2010@gmail.com"
 const visaoCliente = notasVisiveis(abrirSessao(notaDoCliente.state, "admin-cli@exemplo.com").state)
 assert.equal(visaoCliente.length, 1)
 assert.equal(notasVisiveis({ ...notaDoCliente.state, sessionEmail: "dione2010@gmail.com", empresaId: "" }).some((nota) => nota.cliente_cnpj === "11222333000181"), true)
+const emitidaAntiga = transmitir(notaDoCliente.state, notaDoCliente.nota!.id, new Date("2026-11-29T15:00:00Z"))
+const painelAdmin = ultimasEmissoes({ ...emitidaAntiga.state, sessionEmail: "dione2010@gmail.com", empresaId: "" })
+const painelCliente = ultimasEmissoes(abrirSessao(emitidaAntiga.state, "admin-cli@exemplo.com").state)
+assert.equal(painelAdmin.some((nota) => nota.numero === notaDoCliente.nota?.numero && nota.situacao === "autorizada"), true)
+assert.equal(painelCliente.some((nota) => nota.numero === notaDoCliente.nota?.numero && nota.situacao === "autorizada"), true)
 assert.equal(salvarCliente(seed, { ...clienteVazio(), razao_social: "Sem senha", cnpj: "11222333000181", email: "novo@exemplo.com" }, "", "dione2010@gmail.com").error, "Crie uma senha de acesso com pelo menos 4 caracteres e envie ao cliente.")
 
 console.log("domain ok")

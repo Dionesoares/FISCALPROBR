@@ -69,6 +69,12 @@ export function notasVisiveis(state: AppState) {
   return state.notas.filter((nota) => carteira.some((cliente) => mesmaEmpresa(nota, cliente)))
 }
 
+export function ultimasEmissoes(state: AppState) {
+  return notasVisiveis(state)
+    .filter((nota) => nota.tipo === "NFS-e" && nota.direcao === "saida" && (nota.situacao === "autorizada" || nota.situacao === "cancelada"))
+    .sort((a, b) => String(b.transmitida_em || b.emissao).localeCompare(String(a.transmitida_em || a.emissao)))
+}
+
 export function noPeriodo(emissao: string, periodo: Periodo, today = new Date()) {
   if (periodo === "tudo" || !emissao) return periodo === "tudo"
   const date = new Date(`${emissao.slice(0, 10)}T12:00:00`)

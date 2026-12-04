@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { BaixarNota } from "@/components/baixar-nota"
 import { controlClass } from "@/components/bits"
-import { criarNota, empresaEmFoco, noPeriodo, notasVisiveis, resumoDashboard } from "@/lib/domain"
+import { criarNota, empresaEmFoco, notasVisiveis, resumoDashboard, ultimasEmissoes } from "@/lib/domain"
 import { dateBR, money, monthLabel, parseMoney, todayISO } from "@/lib/format"
 import { useStore } from "@/lib/store"
 import type { Cliente, Periodo, TipoNota } from "@/lib/types"
@@ -43,11 +43,7 @@ export default function DashboardPage() {
   const nome = empresa ? empresa.razao_social : escritorio ? "todas as empresas" : "sua empresa"
   const visiveis = notasVisiveis(state)
   const grafico = mesesDoGrafico(visiveis)
-  const emissoes = visiveis
-    .filter((nota) => nota.tipo === "NFS-e" && nota.direcao === "saida" && (nota.situacao === "autorizada" || nota.situacao === "cancelada") && noPeriodo(nota.emissao, periodo))
-    .filter((nota) => !mesGrafico || String(nota.emissao).slice(0, 7) === mesGrafico)
-    .sort((a, b) => String(b.transmitida_em || b.emissao).localeCompare(String(a.transmitida_em || a.emissao)))
-    .slice(0, 12)
+  const emissoes = ultimasEmissoes(state).filter((nota) => !mesGrafico || String(nota.emissao).slice(0, 7) === mesGrafico)
   const cards = [
     { label: "NFS-e emitidas", value: String(resumo.quantidade), icon: CheckCircle2, box: "bg-emerald-50 text-emerald-500" },
     { label: "Valor total emitido", value: money(resumo.valor), icon: FileText, box: "bg-[#eef4ff] text-[#3b82f6]" },
@@ -98,7 +94,10 @@ export default function DashboardPage() {
       <GraficoNotas pontos={grafico} ativo={mesGrafico} onEscolher={setMesGrafico} />
       <section className="rounded-2xl border border-[#2d3b56] bg-[#10192b]">
         <div className="flex items-center justify-between gap-3 border-b border-[#243049] px-5 py-3">
-          <h2 className="text-[15px] font-semibold text-white">Últimas emissões</h2>
+          <div>
+            <h2 className="text-[15px] font-semibold text-white">Últimas emissões</h2>
+            <p className="text-[12px] text-slate-400">Notas já emitidas no sistema, com a situação de cada uma.</p>
+          </div>
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setLoteOpen(true)} className="hidden h-8 items-center rounded-lg border border-[#2d3b56] bg-[#141c2f] px-2.5 text-[12px] font-medium text-slate-200 hover:bg-[#1b2740] sm:inline-flex">
               {escritorio ? "Gerar notas em grupo" : "Notas em grupo"}
@@ -113,10 +112,10 @@ export default function DashboardPage() {
             <span className="flex size-10 items-center justify-center rounded-full bg-[#141c2f] text-slate-500">
               <Inbox className="size-5" />
             </span>
-            <p className="mt-3 text-[13px] text-slate-400">Nenhuma NFS-e emitida ou cancelada neste período.</p>
+            <p className="mt-3 text-[13px] text-slate-400">Nenhuma NFS-e emitida ou cancelada nesta conta.</p>
           </div>
         ) : (
-          <ul>
+          <ul className="max-h-[420px] overflow-y-auto">
             {emissoes.map((nota) => {
               const cancelada = nota.situacao === "cancelada"
               return (

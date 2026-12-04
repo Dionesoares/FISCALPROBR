@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -31,6 +31,8 @@ export function NovaEmpresa({
   const { state, setState } = useStore()
   const [form, setForm] = useState<Cliente>(() => clienteVazio())
   const [buscando, setBuscando] = useState(false)
+  const [buscandoCep, setBuscandoCep] = useState(false)
+  const ultimoCep = useRef("")
   const [senhaCertificado, setSenhaCertificado] = useState("")
   const [senhaAcesso, setSenhaAcesso] = useState("")
   const [arquivo, setArquivo] = useState<File | null>(null)
@@ -44,6 +46,7 @@ export function NovaEmpresa({
     setSenhaAcesso("")
     setArquivo(null)
     setConectado("")
+    ultimoCep.current = ""
     // A origem identifica o contato que abriu o cadastro.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, origem])
@@ -82,6 +85,32 @@ export function NovaEmpresa({
       toast.error(error instanceof Error ? error.message : "Não foi possível consultar o Emissor Nacional.")
     } finally {
       setBuscando(false)
+    }
+  }
+
+  async function buscarCep(valor: string) {
+    const cep = digits(valor).slice(0, 8)
+    setForm((current) => ({ ...current, cep }))
+    if (cep.length !== 8 || cep === ultimoCep.current) return
+    ultimoCep.current = cep
+    setBuscandoCep(true)
+    try {
+      const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`)
+      const data = await response.json()
+      if (!response.ok || data.erro) throw new Error("cep")
+      setForm((current) => ({
+        ...current,
+        cep,
+        logradouro: data.logradouro || current.logradouro,
+        bairro: data.bairro || current.bairro,
+        cidade: data.localidade || current.cidade,
+        uf: data.uf || current.uf,
+      }))
+    } catch {
+      ultimoCep.current = ""
+      toast.error("Não foi possível encontrar este CEP.")
+    } finally {
+      setBuscandoCep(false)
     }
   }
 
@@ -133,8 +162,15 @@ export function NovaEmpresa({
           <Field label="Razão social" className="sm:col-span-2"><input className={campo} value={form.razao_social} onChange={(event) => setForm({ ...form, razao_social: event.target.value })} /></Field>
           <Field label="Nome fantasia"><input className={campo} value={form.nome_fantasia} onChange={(event) => setForm({ ...form, nome_fantasia: event.target.value })} /></Field>
           <Field label="Inscrição municipal"><input className={campo} value={form.im} onChange={(event) => setForm({ ...form, im: event.target.value })} /></Field>
+          <Field label="CEP">
+            <input className={campo} inputMode="numeric" value={form.cep} onChange={(event) => void buscarCep(event.target.value)} placeholder="Digite o CEP" aria-label="CEP" />
+            {buscandoCep && <p className="mt-1 text-[12px] text-slate-500">Buscando endereço...</p>}
+          </Field>
+          <Field label="Logradouro"><input className={campo} value={form.logradouro} onChange={(event) => setForm({ ...form, logradouro: event.target.value })} /></Field>
+          <Field label="Número"><input className={campo} value={form.numero} onChange={(event) => setForm({ ...form, numero: event.target.value })} /></Field>
+          <Field label="Bairro"><input className={campo} value={form.bairro} onChange={(event) => setForm({ ...form, bairro: event.target.value })} /></Field>
           <Field label="Cidade"><input className={campo} value={form.cidade} onChange={(event) => setForm({ ...form, cidade: event.target.value })} /></Field>
-          <Field label="UF"><input className={campo} value={form.uf} onChange={(event) => setForm({ ...form, uf: event.target.value })} /></Field>
+          <Field label="UF"><input className={campo} maxLength={2} value={form.uf} onChange={(event) => setForm({ ...form, uf: event.target.value.toUpperCase() })} /></Field>
           <Field label="E-mail de acesso" className="sm:col-span-2"><input className={campo} type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></Field>
           <Field label="Senha de acesso" className="sm:col-span-2">
             <input className={campo} type="text" autoComplete="new-password" value={senhaAcesso} onChange={(event) => setSenhaAcesso(event.target.value)} placeholder="Crie a senha e envie ao cliente" />

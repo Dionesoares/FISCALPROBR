@@ -2,28 +2,58 @@ import https from "node:https"
 import { gunzipSync } from "node:zlib"
 import { abrirPfx } from "@/lib/sefin"
 
+export function enderecosDanfse(chave: string) {
+  const restrita = chave[7] === "2"
+  const producao = {
+    adn: "adn.nfse.gov.br",
+    certificado: "https://certificado.nfse.gov.br/EmissorNacional/Certificado",
+    download: `https://www.nfse.gov.br/EmissorNacional/Notas/Download/DANFSe/${chave}`,
+  }
+  const homologacao = {
+    adn: "adn.producaorestrita.nfse.gov.br",
+    certificado: "https://certificado.producaorestrita.nfse.gov.br/EmissorNacional/Certificado",
+    download: `https://www.producaorestrita.nfse.gov.br/EmissorNacional/Notas/Download/DANFSe/${chave}`,
+  }
+  return restrita ? [homologacao, producao] : [producao, homologacao]
+}
+
 export async function baixarPdfOficial(arquivo: Buffer, senha: string, chave: string) {
   if (!/^\d{50}$/.test(chave)) throw new Error("A chave de acesso da NFS-e é necessária para baixar o PDF oficial.")
   const certificado = abrirPfx(arquivo, senha)
-  const api = await obter(certificado, `/danfse/${chave}`).catch(() => null)
-  const pdfApi = api ? pdfDaResposta(api.corpo, api.encoding) : null
-  if (pdfApi) return pdfApi
-  const portal = await baixarNoPortal(certificado, chave).catch((erro: unknown) => {
-    if (erro instanceof Error && /certificado|Receita Federal/i.test(erro.message)) throw erro
+  const destinos = enderecosDanfse(chave)
+  const api = obter(certificado, destinos[0].adn, `/danfse/${chave}`).catch(() => null)
+  const portal = baixarNoPortal(certificado, destinos).catch((erro: unknown) => {
+    if (erro instanceof Error && /Receita Federal não aceitou/i.test(erro.message)) throw erro
     return null
   })
-  if (portal) return portal
-  if (api?.status === 401 || api?.status === 403) {
+  const [resposta, pdfPortal] = await Promise.all([api, portal])
+  if (pdfPortal) return pdfPortal
+  const pdfApi = resposta ? pdfDaResposta(resposta.corpo, resposta.encoding) : null
+  if (pdfApi) return pdfApi
+  if (resposta?.status === 401 || resposta?.status === 403) {
     throw new Error("O Emissor Nacional não autorizou o download deste PDF com o certificado informado.")
   }
-  if (api?.status === 404) throw new Error("O Emissor Nacional não encontrou o PDF desta NFS-e.")
-  throw new Error((api && mensagem(api.corpo, api.encoding)) || "O Emissor Nacional não devolveu o PDF oficial desta NFS-e.")
+  if (resposta?.status === 404) throw new Error("O Emissor Nacional não encontrou o PDF desta NFS-e.")
+  throw new Error((resposta && mensagem(resposta.corpo, resposta.encoding)) || "O Emissor Nacional não devolveu o PDF oficial desta NFS-e.")
 }
 
-async function baixarNoPortal(certificado: { keyPem: string; certPem: string }, chave: string) {
-  const entrada = await seguir(certificado, "https://www.nfse.gov.br/EmissorNacional/Certificado", "")
-  const arquivo = await seguir(certificado, `https://www.nfse.gov.br/EmissorNacional/Notas/Download/DANFSe/${chave}`, entrada.cookies)
-  return pdfDaResposta(arquivo.corpo, arquivo.encoding)
+async function baixarNoPortal(certificado: { keyPem: string; certPem: string }, destinos: ReturnType<typeof enderecosDanfse>) {
+  let recusa = false
+  for (const destino of destinos) {
+    try {
+      const entrada = await seguir(certificado, destino.certificado, "", true)
+      const comCertificado = await seguir(certificado, destino.download, entrada.cookies, true)
+      const pdf = pdfDaResposta(comCertificado.corpo, comCertificado.encoding)
+      if (pdf) return pdf
+      const semCertificado = await seguir(certificado, destino.download, entrada.cookies, false)
+      const alternativo = pdfDaResposta(semCertificado.corpo, semCertificado.encoding)
+      if (alternativo) return alternativo
+    } catch (erro) {
+      if (erro instanceof Error && /Receita Federal não aceitou/i.test(erro.message)) recusa = true
+    }
+  }
+  if (recusa) throw new Error("A Receita Federal não aceitou este certificado na conexão. Use o certificado digital A1 da empresa.")
+  return null
 }
 
 export function pdfDaResposta(bruto: Buffer, encoding = "") {
@@ -38,11 +68,11 @@ export function pdfDaResposta(bruto: Buffer, encoding = "") {
   }
 }
 
-async function seguir(certificado: { keyPem: string; certPem: string }, inicio: string, cookies: string) {
+async function seguir(certificado: { keyPem: string; certPem: string }, inicio: string, cookies: string, comCertificado: boolean) {
   let url = inicio
   let sessao = cookies
-  for (let passo = 0; passo < 8; passo += 1) {
-    const resposta = await pedir(certificado, url, sessao)
+  for (let passo = 0; passo < 12; passo += 1) {
+    const resposta = await pedir(certificado, url, sessao, comCertificado)
     sessao = resposta.cookies
     if (resposta.status >= 300 && resposta.status < 400 && resposta.location) {
       url = new URL(resposta.location, url).toString()
@@ -53,13 +83,31 @@ async function seguir(certificado: { keyPem: string; certPem: string }, inicio: 
   throw new Error("O Emissor Nacional não concluiu o acesso com o certificado.")
 }
 
-function pedir(certificado: { keyPem: string; certPem: string }, url: string, cookies: string) {
+function pedir(certificado: { keyPem: string; certPem: string }, url: string, cookies: string, comCertificado: boolean) {
+  return pedirTls(certificado, url, cookies, comCertificado, "TLSv1.2").catch((erro: unknown) => {
+    const texto = erro instanceof Error ? erro.message : ""
+    if (!/handshake|alert|EPROTO|ssl|certificate/i.test(texto)) throw traduzirConexao(erro)
+    return pedirTls(certificado, url, cookies, comCertificado, undefined).catch((falha: unknown) => {
+      throw traduzirConexao(falha)
+    })
+  })
+}
+
+function traduzirConexao(erro: unknown): Error {
+  const texto = erro instanceof Error ? erro.message : ""
+  if (/certificate|alert|handshake|unknown ca/i.test(texto)) {
+    return new Error("A Receita Federal não aceitou este certificado na conexão. Use o certificado digital A1 da empresa.")
+  }
+  if (/não respondeu a tempo/i.test(texto)) return erro instanceof Error ? erro : new Error(texto)
+  return new Error("Não foi possível baixar o PDF no Emissor Nacional.")
+}
+
+function pedirTls(certificado: { keyPem: string; certPem: string }, url: string, cookies: string, comCertificado: boolean, maxVersion: "TLSv1.2" | undefined) {
   const alvo = new URL(url)
   const agente = new https.Agent({
-    key: certificado.keyPem,
-    cert: certificado.certPem,
+    ...(comCertificado ? { key: certificado.keyPem, cert: certificado.certPem } : {}),
     minVersion: "TLSv1.2",
-    maxVersion: "TLSv1.2",
+    ...(maxVersion ? { maxVersion } : {}),
     ALPNProtocols: ["http/1.1"],
     keepAlive: false,
   })
@@ -75,7 +123,7 @@ function pedir(certificado: { keyPem: string; certPem: string }, url: string, co
         headers: {
           Accept: "application/pdf, text/html, */*",
           Connection: "close",
-          "User-Agent": "FISCALPROBR/1.0",
+          "User-Agent": "Mozilla/5.0 (compatible; FISCALPROBR/1.0)",
           ...(cookies ? { Cookie: cookies } : {}),
         },
         agent: agente,
@@ -100,11 +148,7 @@ function pedir(certificado: { keyPem: string; certPem: string }, url: string, co
     requisicao.on("timeout", () => requisicao.destroy(new Error("O Emissor Nacional não respondeu a tempo.")))
     requisicao.on("error", (erro) => {
       agente.destroy()
-      if (/certificate|alert|handshake|unknown ca/i.test(erro.message || "")) {
-        reject(new Error("A Receita Federal não aceitou este certificado na conexão. Use o certificado digital A1 da empresa."))
-        return
-      }
-      reject(new Error("Não foi possível baixar o PDF no Emissor Nacional."))
+      reject(erro)
     })
     requisicao.end()
   })
@@ -123,7 +167,7 @@ export function juntarCookies(atual: string, novos: string[]) {
   return [...mapa.entries()].map(([nome, valor]) => `${nome}=${valor}`).join("; ")
 }
 
-function obter(certificado: { keyPem: string; certPem: string }, path: string) {
+function obter(certificado: { keyPem: string; certPem: string }, hostname: string, path: string) {
   const agente = new https.Agent({
     key: certificado.keyPem,
     cert: certificado.certPem,
@@ -135,13 +179,13 @@ function obter(certificado: { keyPem: string; certPem: string }, path: string) {
   return new Promise<{ status: number; corpo: Buffer; encoding: string }>((resolve, reject) => {
     const requisicao = https.request(
       {
-        hostname: "adn.nfse.gov.br",
-        servername: "adn.nfse.gov.br",
+        hostname,
+        servername: hostname,
         path,
         method: "GET",
         headers: { Accept: "application/pdf, application/json", Connection: "close", "User-Agent": "FISCALPROBR/1.0" },
         agent: agente,
-        timeout: 30000,
+        timeout: 8000,
       },
       (resposta) => {
         const partes: Buffer[] = []

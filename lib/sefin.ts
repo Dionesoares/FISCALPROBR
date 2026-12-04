@@ -33,17 +33,23 @@ export function abrirPfx(arquivo: Buffer, senha: string): CertificadoAberto {
     pacote.getBags({ bagType: forge.pki.oids.pkcs8ShroudedKeyBag })[forge.pki.oids.pkcs8ShroudedKeyBag] ||
     pacote.getBags({ bagType: forge.pki.oids.keyBag })[forge.pki.oids.keyBag] ||
     []
-  const certificado = certificados.find((item) => item.cert)?.cert
+  const comCertificado = certificados.filter((item) => item.cert)
   const chave = chaves.find((item) => item.key)?.key
+  const certificado = comCertificado.find((item) => mesmaChave(item.cert, chave))?.cert || comCertificado[0]?.cert
   if (!certificado || !chave) throw new Error("O arquivo não contém um certificado digital A1.")
   if (certificado.validity.notAfter.getTime() < Date.now()) throw new Error("Este certificado digital está vencido.")
+  const cadeia = [certificado, ...comCertificado.flatMap((item) => item.cert && item.cert !== certificado ? [item.cert] : [])]
   return {
     keyPem: forge.pki.privateKeyToPem(chave),
-    certPem: certificados
-      .map((item) => (item.cert ? forge.pki.certificateToPem(item.cert) : ""))
-      .filter(Boolean)
-      .join(""),
+    certPem: cadeia.map((item) => forge.pki.certificateToPem(item)).join(""),
   }
+}
+
+function mesmaChave(certificado: forge.pki.Certificate | undefined, chave: forge.pki.PrivateKey | undefined) {
+  if (!certificado || !chave) return false
+  const publica = certificado.publicKey as forge.pki.rsa.PublicKey
+  const privada = chave as forge.pki.rsa.PrivateKey
+  return Boolean(publica?.n && privada?.n && publica.n.compareTo(privada.n) === 0)
 }
 
 export function assinarDps(xml: string, id: string, certificado: CertificadoAberto) {

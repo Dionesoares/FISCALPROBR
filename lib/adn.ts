@@ -17,19 +17,12 @@ export async function baixarLotePortal(arquivo: Buffer, senha: string, cnpj: str
   const consulta = digits(cnpj)
   if (consulta.length !== 14) throw new Error("Informe o CNPJ da empresa para carregar as notas do Emissor Nacional.")
   const certificado = abrirPfx(arquivo, senha)
-  const agente = new https.Agent({
-    key: certificado.keyPem,
-    cert: certificado.certPem,
-    ALPNProtocols: ["http/1.1"],
-    keepAlive: true,
-  })
   const notas: NotaPortal[] = []
   const canceladas = new Set<string>()
   let nsu = Math.max(0, nsuInicial)
   let completo = false
-  try {
-    for (let lote = 0; lote < LOTES_POR_CHAMADA; lote += 1) {
-      const resposta = await consultar(agente, `/contribuintes/DFe/${nsu}?lote=true&cnpjConsulta=${consulta}`)
+  for (let lote = 0; lote < LOTES_POR_CHAMADA; lote += 1) {
+      const resposta = await consultar(certificado, `/contribuintes/DFe/${nsu}?lote=true&cnpjConsulta=${consulta}`)
       if (resposta.status === 404 || resposta.dados?.StatusProcessamento === "NENHUM_DOCUMENTO_LOCALIZADO") {
         completo = true
         break
@@ -57,21 +50,34 @@ export async function baixarLotePortal(arquivo: Buffer, senha: string, cnpj: str
         break
       }
       nsu = maior
-    }
-  } finally {
-    agente.destroy()
   }
   return { notas, canceladas: [...canceladas], proximoNsu: nsu, completo }
 }
 
-function consultar(agente: https.Agent, path: string) {
+function consultar(certificado: { keyPem: string; certPem: string }, path: string) {
+  return consultarUmaVez(certificado, path).catch((erro: Error) => {
+    if (!/interrompida|ECONN|socket|timed out|reset|hang up/i.test(erro.message)) throw erro
+    return consultarUmaVez(certificado, path)
+  })
+}
+
+function consultarUmaVez(certificado: { keyPem: string; certPem: string }, path: string) {
+  const agente = new https.Agent({
+    key: certificado.keyPem,
+    cert: certificado.certPem,
+    minVersion: "TLSv1.2",
+    maxVersion: "TLSv1.2",
+    ALPNProtocols: ["http/1.1"],
+    keepAlive: false,
+  })
   return new Promise<{ status: number; dados: Record<string, unknown> | null }>((resolve, reject) => {
     const requisicao = https.request(
       {
         hostname: "adn.nfse.gov.br",
+        servername: "adn.nfse.gov.br",
         path,
         method: "GET",
-        headers: { Accept: "application/json", "User-Agent": "FISCALPROBR/1.0" },
+        headers: { Accept: "application/json", Connection: "close", "User-Agent": "FISCALPROBR/1.0" },
         agent: agente,
         timeout: 30000,
       },
@@ -79,28 +85,44 @@ function consultar(agente: https.Agent, path: string) {
         const partes: Buffer[] = []
         resposta.on("data", (parte) => partes.push(Buffer.isBuffer(parte) ? parte : Buffer.from(parte)))
         resposta.on("end", () => {
-          const bruto = Buffer.concat(partes)
-          const texto = (resposta.headers["content-encoding"] === "gzip" ? gunzipSync(bruto) : bruto).toString("utf8")
-          let dados: Record<string, unknown> | null = null
-          try {
-            dados = JSON.parse(texto) as Record<string, unknown>
-          } catch {
-            dados = null
-          }
-          resolve({ status: resposta.statusCode || 0, dados })
+          agente.destroy()
+          resolve({ status: resposta.statusCode || 0, dados: lerJson(Buffer.concat(partes), String(resposta.headers["content-encoding"] || "")) })
         })
       },
     )
     requisicao.on("timeout", () => requisicao.destroy(new Error("O ambiente nacional não respondeu a tempo.")))
     requisicao.on("error", (erro) => {
-      if (/certificate|alert|handshake|unknown ca/i.test(erro.message || "")) {
+      agente.destroy()
+      const texto = erro.message || ""
+      if (/certificate|alert|handshake|unknown ca/i.test(texto)) {
         reject(new Error("A Receita Federal não aceitou este certificado na conexão. Use o certificado digital A1 da empresa."))
         return
       }
-      reject(new Error("Não foi possível consultar as notas no Emissor Nacional."))
+      if (/tempo/i.test(texto)) {
+        reject(erro)
+        return
+      }
+      reject(new Error("Não foi possível consultar as notas no Emissor Nacional. A conexão foi interrompida."))
     })
     requisicao.end()
   })
+}
+
+function lerJson(bruto: Buffer, encoding: string) {
+  let corpo = bruto
+  if (encoding.toLowerCase().includes("gzip") || (corpo.length > 2 && corpo[0] === 0x1f && corpo[1] === 0x8b)) {
+    try {
+      corpo = Buffer.from(gunzipSync(corpo))
+    } catch {
+      corpo = bruto
+    }
+  }
+  try {
+    const dados = JSON.parse(corpo.toString("utf8").replace(/^\uFEFF/, "")) as unknown
+    return dados && typeof dados === "object" ? dados as Record<string, unknown> : null
+  } catch {
+    return null
+  }
 }
 
 function lista(valor: unknown) {
